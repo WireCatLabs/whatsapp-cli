@@ -10,6 +10,7 @@ import {
   asFirstWord,
   commandWords,
   environmentOf,
+  levelFor,
   logsInOrOut,
   type MessengerContext,
   messengerContext,
@@ -21,8 +22,7 @@ import {
   screenFor,
   secretInputOf,
   sharedCommandTemplate,
-} from "@wirecat/cli-core/cli"
-import { levelFor } from "@wirecat/cli-core/sends"
+} from "@wirecat/cli-core"
 import { Command, Option } from "commander"
 import { WA } from "../app.js"
 import { SHELL_OVERRIDES } from "../contract-overrides.js"

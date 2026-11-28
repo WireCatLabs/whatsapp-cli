@@ -1,5 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { MessengerAdapter, StoredMessages } from "@wirecat/cli-core/cli"
+import type { MessengerAdapter, StoredMessages } from "@wirecat/cli-core"
 import type { WhatsAppEngine } from "../engine/contract.js"
 
 export type CommentAdapter = Required<Pick<MessengerAdapter, "discussionOf" | "comments">>

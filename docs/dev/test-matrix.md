@@ -28,9 +28,9 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `account update` | `--description` | ✅ |  |
 | `account update` | `--photo` | ✅ |  |
 | `account update` | `--hide-phone` | ⛔ | WhatsApp has no counterpart, so the adapter leaves it out and the command is refused whatever the option; src/program.test.ts («commands WhatsApp has no counterpart for») drives the refusal, cli-core src/cli/messenger/command-capabilities.test.ts the rule |
-| `account sessions list` |  | ✅ |  |
-| `account sessions end` |  | ✅ |  |
-| `account sessions end` | `--others` | ✅ |  |
+| `account devices list` |  | ✅ |  |
+| `account devices end` |  | ✅ |  |
+| `account devices end` | `--others` | ✅ |  |
 | `account remove` |  | ✅ |  |
 | `account remove` | `--keep-data` | ✅ |  |
 | `account remove` | `--delete-data` | ✅ |  |

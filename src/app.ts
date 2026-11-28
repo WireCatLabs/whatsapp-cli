@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { resolvePaths } from "@wirecat/cli-base"
-import { type Configuration, settingsFor } from "@wirecat/cli-core/cli"
+import { type Configuration, settingsFor } from "@wirecat/cli-core"
 import * as v from "valibot"
 import { WA } from "./identity.js"
 

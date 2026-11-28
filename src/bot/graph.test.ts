@@ -1,4 +1,4 @@
-import type { RequestEvent } from "@wirecat/cli-core/cli"
+import type { RequestEvent } from "@wirecat/cli-core"
 import { describe, expect, it } from "vitest"
 import { type FetchLike, GraphTransport, refusalOf } from "./graph.js"
 

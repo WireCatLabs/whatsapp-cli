@@ -1,6 +1,14 @@
 import { CliError } from "@wirecat/cli-base"
-import { countedPoll, type Message, type Poll, type PollVote, type PollVoteEvent } from "@wirecat/cli-core"
-import type { HistoryVote, MessagePolls, StoredMessages } from "@wirecat/cli-core/cli"
+import {
+  countedPoll,
+  type HistoryVote,
+  type Message,
+  type MessagePolls,
+  type Poll,
+  type PollVote,
+  type PollVoteEvent,
+  type StoredMessages,
+} from "@wirecat/cli-core"
 import * as v from "valibot"
 import { type WaKey, type WaPoll, type WaVote, type WhatsAppEngine, waPoll } from "../engine/contract.js"
 import { toMessage } from "./map.js"

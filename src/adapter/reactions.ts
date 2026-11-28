@@ -1,6 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { Message } from "@wirecat/cli-core"
-import type { MessageReactions, StoredMessages } from "@wirecat/cli-core/cli"
+import type { Message, MessageReactions, StoredMessages } from "@wirecat/cli-core"
 import { isChannel } from "./channels.js"
 
 /**

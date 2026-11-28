@@ -8,16 +8,17 @@ import {
   botTemplate,
   environmentOf,
   FETCH,
+  guardedWrite,
   itemOf,
   listOf,
+  newOperationId,
   parseApiJson,
   queryTerms,
   REMOTE_READ,
   REMOTE_WRITE,
   renderAnswer,
   withQuery,
-} from "@wirecat/cli-core/cli"
-import { guardedWrite, newOperationId } from "@wirecat/cli-core/sends"
+} from "@wirecat/cli-core"
 import { Command } from "commander"
 import { required } from "../bot/adapter.js"
 import { GraphTransport } from "../bot/graph.js"

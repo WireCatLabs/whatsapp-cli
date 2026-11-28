@@ -1,7 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { Message } from "@wirecat/cli-core"
-import type { MessengerAdapter, ProfileChange, StoredMessages } from "@wirecat/cli-core/cli"
-import type { UploadSource } from "@wirecat/cli-core/sends"
+import type { Message, MessengerAdapter, ProfileChange, StoredMessages, UploadSource } from "@wirecat/cli-core"
 import { EngineError, type WaAnchor, type WaKey, type WhatsAppEngine } from "../engine/contract.js"
 import type { WaProfileChange } from "../engine/settings.js"
 import type { Words } from "./checks.js"

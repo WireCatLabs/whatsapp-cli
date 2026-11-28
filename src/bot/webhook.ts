@@ -1,7 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { CliError } from "@wirecat/cli-base"
-import type { Message } from "@wirecat/cli-core"
-import type { BotEvent, BotWebhookAnswer, BotWebhookIntake, BotWebhookRequest } from "@wirecat/cli-core/cli"
+import type { BotEvent, BotWebhookAnswer, BotWebhookIntake, BotWebhookRequest, Message } from "@wirecat/cli-core"
 
 /** The two secrets the receiver checks Meta by, kept with `bot auth set --secret <name>`. */
 export interface WebhookSecrets {

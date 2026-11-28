@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { captureStreams } from "@wirecat/cli-base"
-import { checkGuide } from "@wirecat/cli-core/cli"
+import { checkGuide } from "@wirecat/cli-core"
 import { contractSeed, mcpOverStdio, ownCatalogue } from "@wirecat/cli-core/testing"
 import { afterAll, describe, expect, it, vi } from "vitest"
 import { EngineError, type WhatsAppEngine } from "./engine/contract.js"
@@ -127,12 +127,12 @@ describe("wa guide", () => {
     expect(await checkGuide(createProgram, { packageRoot: process.cwd() })).toEqual([])
   })
 
-  it("lists the scenarios and memo's person-brief", async () => {
+  it("lists the scenarios and wcat's person-brief", async () => {
     const { code, stdout } = await wa(["guide"])
 
     expect(code).toBe(0)
     expect(stdout).toContain("catch-up")
-    expect(stdout).toContain("memo guide person-brief")
+    expect(stdout).toContain("wcat guide person-brief")
   })
 })
 
@@ -305,7 +305,7 @@ describe("commands WhatsApp has no counterpart for", () => {
   const card = join(mkdtempSync(join(tmpdir(), "wa-vcard-")), "people.vcf")
   writeFileSync(card, "BEGIN:VCARD\nVERSION:3.0\nFN:Synthetic Person\nTEL:+10000000000\nEND:VCARD\n")
   it.each([
-    ["account", "sessions", "end", "--others"],
+    ["account", "devices", "end", "--others"],
     ["chats", "folders", "create", "Work"],
     ["chats", "folders", "update", "Work", "--title", "Play"],
     ["chats", "folders", "delete", "Work"],
@@ -320,7 +320,7 @@ describe("commands WhatsApp has no counterpart for", () => {
   })
 
   it.each([
-    ["account", "sessions", "list"],
+    ["account", "devices", "list"],
     ["chats", "inspect", "https://chat.whatsapp.com/FAKE0000000000000000AA"],
     ["chats", "folders", "list"],
     ["chats", "folders", "show", "5"],
@@ -350,7 +350,7 @@ describe("commands WhatsApp has no counterpart for", () => {
       "messages scheduled",
       "replies",
       "replies add",
-      "account sessions end",
+      "account devices end",
       "contacts remove",
     ])
       expect(paths).not.toContain(missing)

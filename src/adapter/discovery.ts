@@ -1,4 +1,4 @@
-import type { MessengerAdapter } from "@wirecat/cli-core/cli"
+import type { MessengerAdapter } from "@wirecat/cli-core"
 import type { WhatsAppEngine } from "../engine/contract.js"
 
 export type DiscoveryAdapter = Required<Pick<MessengerAdapter, "inspect" | "sessions" | "folders">>

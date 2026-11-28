@@ -15,7 +15,7 @@ import {
   refuseCommandName,
   rootOf,
   sharedCommandTemplate,
-} from "@wirecat/cli-core/cli"
+} from "@wirecat/cli-core"
 import { Argument, Command } from "commander"
 import { WA } from "../app.js"
 import { SHELL_OVERRIDES } from "../contract-overrides.js"

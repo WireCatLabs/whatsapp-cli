@@ -1,5 +1,4 @@
-import type { Message } from "@wirecat/cli-core"
-import type { StoredMessages } from "@wirecat/cli-core/cli"
+import type { Message, StoredMessages } from "@wirecat/cli-core"
 import { describe, expect, it } from "vitest"
 import { reactionAdapter } from "./reactions.js"
 

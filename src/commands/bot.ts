@@ -9,21 +9,19 @@ import {
   botCopy,
   checkApiBody,
   checkApiParameter,
+  DEFAULT_PERMISSIONS,
   environmentOf,
   generatedApiCommand,
+  guardedWrite,
+  levelFor,
+  newOperationId,
   overrideSharedContract,
   ownerOnlyOption,
   parseApiJson,
   type RunBotCommand,
-} from "@wirecat/cli-core/cli"
-import {
-  DEFAULT_PERMISSIONS,
-  guardedWrite,
-  levelFor,
-  newOperationId,
   readUpload,
   uploadBlob,
-} from "@wirecat/cli-core/sends"
+} from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { type BotSettings, resolveSettings, WA } from "../app.js"
 import { required, whatsappBotAdapter } from "../bot/adapter.js"

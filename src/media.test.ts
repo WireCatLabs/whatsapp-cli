@@ -2,9 +2,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, truncateSync, writeF
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import { captureStreams } from "@wirecat/cli-base"
-import type { Attachment, Message } from "@wirecat/cli-core"
-import { MODELS, modelPath, modelsDirectory, VAD, vadPath } from "@wirecat/cli-core/speech"
-import { contractSeed } from "@wirecat/cli-core/testing"
+import { type Attachment, type Message, MODELS, modelPath, modelsDirectory, VAD, vadPath } from "@wirecat/cli-core"
+import { contractSeed, placeEngines } from "@wirecat/cli-core/testing"
 import { beforeAll, describe, expect, it } from "vitest"
 import { EngineError, type WhatsAppEngine } from "./engine/contract.js"
 import { privateStore } from "./paths.js"
@@ -469,7 +468,9 @@ const withModels = (): NodeJS.ProcessEnv => {
       writeFileSync(path, "")
       truncateSync(path, bytes)
     }
-  return { ...process.env, WIRECAT_STATE_DIR: state }
+  const env = { ...process.env, WIRECAT_STATE_DIR: state }
+  placeEngines(env, ["sherpa-onnx", "ogg-opus-decoder"])
+  return env
 }
 
 const tone = readFileSync(new URL("./testing/fixtures/tone.ogg", import.meta.url))

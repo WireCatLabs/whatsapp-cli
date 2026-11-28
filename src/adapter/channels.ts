@@ -1,6 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { Chat, GroupCard, Message, Page } from "@wirecat/cli-core"
-import type { MessageEditing, StoredMessages } from "@wirecat/cli-core/cli"
+import type { Chat, GroupCard, Message, MessageEditing, Page, StoredMessages } from "@wirecat/cli-core"
 import { CHANNEL_PAGE_MAX, type WaChannel } from "../engine/channels.js"
 import type { WhatsAppEngine } from "../engine/contract.js"
 import type { GroupAdapter } from "./groups.js"

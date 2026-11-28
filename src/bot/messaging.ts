@@ -1,7 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { Message } from "@wirecat/cli-core"
-import type { BotChatRef, BotSendOptions } from "@wirecat/cli-core/cli"
-import { uploadBlob } from "@wirecat/cli-core/sends"
+import { type BotChatRef, type BotSendOptions, type Message, uploadBlob } from "@wirecat/cli-core"
 import type { GraphTransport } from "./graph.js"
 import { mimeOf } from "./mime.js"
 

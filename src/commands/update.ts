@@ -1,6 +1,6 @@
 import { realpathSync } from "node:fs"
 import { createRequire } from "node:module"
-import { environmentOf, outputFor, restartServers, upgradeCommand as sharedUpgradeCommand } from "@wirecat/cli-core/cli"
+import { environmentOf, outputFor, restartServers, upgradeCommand as sharedUpgradeCommand } from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { WA } from "../app.js"
 import { enginePackage } from "../engine-binary.js"

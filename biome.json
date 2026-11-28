@@ -66,13 +66,17 @@
                       "**/program.js",
                       "../program.js",
                       "**/messenger.js",
-                      "../messenger.js",
-                      "@wirecat/cli-core/store",
-                      "@wirecat/cli-core/store/*"
+                      "../messenger.js"
                     ],
                     "message": "the adapter maps the engine onto the shared messenger port; commands, the program, the messenger and the shared store are above it"
                   }
-                ]
+                ],
+                "paths": {
+                  "@wirecat/cli-core": {
+                    "importNames": ["openStore"],
+                    "message": "the adapter maps the engine onto the shared messenger port; commands, the program, the messenger and the shared store are above it"
+                  }
+                }
               }
             }
           }
@@ -98,8 +102,7 @@
                       "../program.js",
                       "**/messenger.js",
                       "../messenger.js",
-                      "@wirecat/cli-core",
-                      "@wirecat/cli-core/*"
+                      "@wirecat/cli-core"
                     ],
                     "message": "the engine speaks WhatsApp's terms only; no cli-core domain type and nothing above the adapter (docs/dev/ARCHITECTURE.md)"
                   }

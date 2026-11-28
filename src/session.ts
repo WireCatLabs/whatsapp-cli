@@ -1,14 +1,16 @@
 import { existsSync } from "node:fs"
 import { CliError, indent } from "@wirecat/cli-base"
-import { atTerminal, loginQr, readSecret } from "@wirecat/cli-core"
 import {
+  atTerminal,
   environmentOf,
   type HistoryBatch,
+  loginQr,
   type MessengerAdapter,
   type MessengerContext,
+  readSecret,
   secretInputOf,
   signInSteps,
-} from "@wirecat/cli-core/cli"
+} from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { type Environment, linkDevice } from "./messenger.js"
 import { privateStore } from "./paths.js"

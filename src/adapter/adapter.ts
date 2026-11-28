@@ -3,25 +3,23 @@ import { CliError } from "@wirecat/cli-base"
 import {
   bareCheck,
   type Chat,
+  type LiveUpdates,
   type MarkdownFormatting,
   type Message,
+  type MessageEditing,
+  type MessageMedia,
+  type MessagePins,
+  type MessageReactions,
+  type MessageStars,
+  type MessengerCore,
+  type PassiveUpdates,
+  type PushedHistory,
   parseMarkdownSpans,
   pickChat,
+  type ReadState,
+  type ServerReads,
+  type StoredMessages,
 } from "@wirecat/cli-core"
-import type {
-  LiveUpdates,
-  MessageEditing,
-  MessageMedia,
-  MessagePins,
-  MessageReactions,
-  MessageStars,
-  MessengerCore,
-  PassiveUpdates,
-  PushedHistory,
-  ReadState,
-  ServerReads,
-  StoredMessages,
-} from "@wirecat/cli-core/cli"
 import { EngineError, OLDER_MAX, type WaKey, type WhatsAppEngine } from "../engine/contract.js"
 import { channelAdapter, channelHistory, channelWrites, isChannel } from "./channels.js"
 import type { Words } from "./checks.js"

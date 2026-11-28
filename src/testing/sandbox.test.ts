@@ -1,6 +1,6 @@
 import { homedir, tmpdir } from "node:os"
 import { resolvePaths } from "@wirecat/cli-base"
-import { storePath } from "@wirecat/cli-core/store"
+import { storePath } from "@wirecat/cli-core"
 import { describe, expect, it } from "vitest"
 import { pathsFor, privateStore } from "../paths.js"
 

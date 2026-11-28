@@ -3,16 +3,17 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { resolve as absolute, extname, join } from "node:path"
 import { CliError } from "@wirecat/cli-base"
-import type { Message } from "@wirecat/cli-core"
 import type {
+  Message,
   MessageEditing,
   MessageMedia,
   MessengerCore,
   RemoteFile,
   SendOptions,
   StoredMessages,
-} from "@wirecat/cli-core/cli"
-import type { Upload, UploadSource } from "@wirecat/cli-core/sends"
+  Upload,
+  UploadSource,
+} from "@wirecat/cli-core"
 import type { WaAttachment, WaKey, WaMediaRef, WaSendMedia, WhatsAppEngine } from "../engine/contract.js"
 import { isChannel, refuseChannelPost } from "./channels.js"
 import { toWhatsApp } from "./format-markdown.js"

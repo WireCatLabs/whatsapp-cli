@@ -275,7 +275,7 @@ Inspect a group or channel invite before joining, list your linked devices, or r
 
 ```sh
 wa personal chats inspect https://chat.whatsapp.com/INVITECODE
-wa personal account sessions list
+wa personal account devices list
 wa personal chats folders list
 wa personal chats folders show "Work"
 ```
