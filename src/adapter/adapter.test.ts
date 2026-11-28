@@ -1,6 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { MessageEvent } from "@wirecat/cli-core"
-import type { HistoryBatch } from "@wirecat/cli-core/cli"
+import type { HistoryBatch, MessageEvent } from "@wirecat/cli-core"
 import { contractSeed } from "@wirecat/cli-core/testing"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { EngineError, type WaChat, type WaMessage } from "../engine/contract.js"

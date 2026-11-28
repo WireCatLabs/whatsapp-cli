@@ -86,7 +86,7 @@ check("skill show finds cli-core's skills from the bundle", wa("skill", "show", 
 wa("smoke", "config", "set", "limit", "20")
 const stored = wa("smoke", "chats", "list", "--offline", "--json")
 check("the store opens and has nothing recorded", stored.stderr.includes('"reason":"item.not-found"'))
-check("doctor finds the document readers", wa("doctor", "--json").stdout.includes('"unpdf":"built in"'))
+check("doctor finds the document readers", wa("doctor", "--json").stdout.includes('"unpdf":"on first use"'))
 
 rmSync(isolated, { recursive: true, force: true })
 

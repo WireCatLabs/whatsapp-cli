@@ -1,6 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { Audience, PrivacyKey, PrivacySettings, ShownAudience } from "@wirecat/cli-core"
-import type { MessengerAdapter } from "@wirecat/cli-core/cli"
+import type { Audience, MessengerAdapter, PrivacyKey, PrivacySettings, ShownAudience } from "@wirecat/cli-core"
 import type { WhatsAppEngine } from "../engine/contract.js"
 import type { WaPrivacy, WaPrivacyChange } from "../engine/privacy.js"
 

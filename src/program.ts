@@ -40,7 +40,7 @@ import {
   tagsCommand,
   tasksCommand,
   watchCommand,
-} from "@wirecat/cli-core/cli"
+} from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { CONFIG, WA } from "./app.js"
 import { botMcp, WHATSAPP_BOT, whatsappBotApiCommand } from "./commands/bot.js"

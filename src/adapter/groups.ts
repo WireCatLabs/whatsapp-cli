@@ -1,8 +1,14 @@
 import { open } from "node:fs/promises"
 import { CliError, isCliError } from "@wirecat/cli-base"
-import type { AdminRight, Chat, GroupCard, GroupMember, ProfileFacts } from "@wirecat/cli-core"
-import type { MessengerAdapter } from "@wirecat/cli-core/cli"
-import type { UploadSource } from "@wirecat/cli-core/sends"
+import type {
+  AdminRight,
+  Chat,
+  GroupCard,
+  GroupMember,
+  MessengerAdapter,
+  ProfileFacts,
+  UploadSource,
+} from "@wirecat/cli-core"
 import type { WhatsAppEngine } from "../engine/contract.js"
 import type { WaGroup, WaGroupChange } from "../engine/groups.js"
 import { toChat, toMember } from "./map.js"

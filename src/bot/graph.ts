@@ -1,6 +1,6 @@
 import { CliError, type CliErrorDetails } from "@wirecat/cli-base"
 import { hostFetch } from "@wirecat/cli-base/http"
-import type { EventSink } from "@wirecat/cli-core/cli"
+import type { EventSink } from "@wirecat/cli-core"
 
 const GRAPH_HOST = "graph.facebook.com"
 const GRAPH = `https://${GRAPH_HOST}`

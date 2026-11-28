@@ -1,6 +1,15 @@
 import { CliError } from "@wirecat/cli-base"
-import { bareCheck, type Message, type MessageEvent, type MessageHit } from "@wirecat/cli-core"
-import type { LiveUpdates, MessengerCore, PassiveUpdates, PushedHistory, StoredMessages } from "@wirecat/cli-core/cli"
+import {
+  bareCheck,
+  type LiveUpdates,
+  type Message,
+  type MessageEvent,
+  type MessageHit,
+  type MessengerCore,
+  type PassiveUpdates,
+  type PushedHistory,
+  type StoredMessages,
+} from "@wirecat/cli-core"
 import { type ConnectionState, EngineError, type EngineEvent, type WhatsAppEngine } from "../engine/contract.js"
 import { tagPhoneSync } from "../phone-sync.js"
 import type { Words } from "./checks.js"

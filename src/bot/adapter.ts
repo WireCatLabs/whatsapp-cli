@@ -1,5 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { BotAdapter, BotChatRef, BotWebhook } from "@wirecat/cli-core/cli"
+import type { BotAdapter, BotChatRef, BotWebhook } from "@wirecat/cli-core"
 import type { GraphTransport } from "./graph.js"
 import { sendMessage } from "./messaging.js"
 import { type WebhookSecrets, webhookIntake } from "./webhook.js"

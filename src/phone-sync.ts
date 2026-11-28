@@ -1,4 +1,4 @@
-import type { HistoryBatch } from "@wirecat/cli-core/cli"
+import type { HistoryBatch } from "@wirecat/cli-core"
 
 /** How far the phone says its own history sync has got, carried beside a batch without changing its shape. */
 export interface PhoneSync {

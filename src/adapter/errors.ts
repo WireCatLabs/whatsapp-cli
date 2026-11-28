@@ -1,5 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import type { AccountStanding } from "@wirecat/cli-core/cli"
+import type { AccountStanding } from "@wirecat/cli-core"
 import type { EngineError } from "../engine/contract.js"
 
 /**

@@ -1,5 +1,4 @@
-import type { Message } from "@wirecat/cli-core"
-import type { MessagePins } from "@wirecat/cli-core/cli"
+import type { Message, MessagePins } from "@wirecat/cli-core"
 import type { WaKey, WhatsAppEngine } from "../engine/contract.js"
 
 /** The message is addressed by its key in the store, like an edit or a reaction. */

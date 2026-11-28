@@ -11,7 +11,7 @@ import {
   repliesPathFor,
   runsDirFor,
   type ServerSystem,
-} from "@wirecat/cli-core/cli"
+} from "@wirecat/cli-core"
 import { contractSeed } from "@wirecat/cli-core/testing"
 import { describe, expect, it, vi } from "vitest"
 import { whatsAppAdapter } from "./adapter/adapter.js"

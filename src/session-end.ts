@@ -1,6 +1,6 @@
 import { existsSync, rmSync } from "node:fs"
 import { CliError } from "@wirecat/cli-base"
-import { asFirstWord, type MessengerContext } from "@wirecat/cli-core/cli"
+import { asFirstWord, type MessengerContext } from "@wirecat/cli-core"
 import { privateStore, usesOwnersDevice } from "./paths.js"
 
 export const endSession = async (

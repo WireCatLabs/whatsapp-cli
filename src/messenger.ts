@@ -1,20 +1,20 @@
 import { existsSync } from "node:fs"
 import { dirname } from "node:path"
 import { CliError } from "@wirecat/cli-base"
-import { checkWords } from "@wirecat/cli-core"
 import {
   type AccountRemoval,
   asFirstWord,
   type BaseContext,
   type BaseEnvironment,
+  checkWords,
   environmentOf,
   type Messenger,
   openProviderLog,
   providerLogPathFor,
   providerRequest,
   runEvent,
-} from "@wirecat/cli-core/cli"
-import type { UpdateEnvironment } from "@wirecat/cli-core/update"
+  type UpdateEnvironment,
+} from "@wirecat/cli-core"
 import type { Command } from "commander"
 import { whatsAppAdapter } from "./adapter/adapter.js"
 import type { Check } from "./adapter/checks.js"
