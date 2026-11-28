@@ -91,7 +91,9 @@
     "esbuild": "0.28.2",
     "lefthook": "2.2.2",
     "markdownlint-cli2": "0.24.0",
+    "ogg-opus-decoder": "1.7.5",
     "rumdl": "^0.3.0",
+    "sherpa-onnx": "2.0.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5",
     "yaml": "^2.9.1"
