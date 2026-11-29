@@ -31,7 +31,7 @@ Planned features are on the [roadmap](roadmap.md).
 ## Get started
 
 ```sh
-npm install -g @wirecat/whatsapp-cli
+pnpm add -g @wirecat/whatsapp-cli    # or: npm install -g @wirecat/whatsapp-cli
 wa personal setup                      # link by QR code, check five chats, install the agent skill
 wa personal server install             # keep receiving in the background
 wa personal inbox                      # other people's unread messages; nothing is marked read

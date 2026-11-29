@@ -52,7 +52,6 @@
     "prepare": "lefthook install || true",
     "secrets:scan": "gitleaks git --log-opts=HEAD --no-banner --redact --exit-code 1 .",
     "prepack": "rm -rf dist tsconfig.tsbuildinfo && pnpm build",
-    "postinstall": "node install/postinstall.mjs",
     "check:agent-docs": "pnpm build && node --experimental-strip-types scripts/sandboxed.ts node --experimental-strip-types scripts/check-agent-docs.ts",
     "standards:check": "node config/wirecat/check.mjs",
     "docs:lint": "markdownlint-cli2",
