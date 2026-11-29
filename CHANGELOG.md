@@ -3,6 +3,21 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
+## 0.51.0 — 29.11.2026
+
+### Fixed
+
+- **The bot guide names the receiver's new port.** `wa <profile> bot watch --public-url` listens on `127.0.0.1:9466`
+  since cli-core 3.0.0 (was `8766`, now MAX's MCP port). [The bot guide](docs/bot.md) and
+  [the remote guide](docs/remote.md) said `8766`. The remote guide's example of a second MCP server now uses
+  `8768`, wa's own MCP port, so it no longer clashes with MAX.
+- **A global install runs no install script, so pnpm and npm have nothing to ask you to approve.** wa's postinstall
+  is gone. It installed the agent skill only when `WA_INSTALL_AGENT` asked, and repaired PATH on Windows.
+  `wa skill install --for all` or `wa personal setup` puts the skill in place, and the Windows installer still sets up
+  PATH. `WA_INSTALL_AGENT` no longer does anything.
+- **pnpm is the first install command in the docs**, `pnpm add -g @wirecat/whatsapp-cli`, with npm as the
+  alternative. pnpm shares one copy of each package between all WireCat tools.
+
 ## 0.50.0 — 29.11.2026
 
 ### Added
