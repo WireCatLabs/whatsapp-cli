@@ -13,9 +13,9 @@ WhatsApp; `effects.local: "write"` alone, a write to this machine. `commands --j
 
 ## What WhatsApp can do
 
-**The tree is shared with tg and max, and WhatsApp does not have all of it yet.** A command the WhatsApp side cannot
-do answers exit `2` with "this messenger cannot …" or "WhatsApp cannot …". Everything that reads the local store
-works. Today `wa` connects for:
+**The command tree is shared with other WireCat messengers, and WhatsApp does not have all of it yet.** A command
+the WhatsApp side cannot do answers exit `2` with "this messenger cannot …" or "WhatsApp cannot …". Everything that
+reads the local store works. Today `wa` connects for:
 
 - linking, the account, older history of one chat (`messages sync`);
 - sending text (with `--reply-to`), one file per message or a photo and a video as an album, `messages edit`,
