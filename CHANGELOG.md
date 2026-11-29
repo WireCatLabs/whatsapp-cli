@@ -3,6 +3,25 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
+## 0.53.0 — 29.11.2026
+
+### Fixed
+
+- **A contacts or people search of one or two letters finds names** (cli-core 3.3.0, was 3.2.0). Before, such a
+  query was refused. Now it matches the start of any word of a name or an alias, in any case: `ан` finds `Анна` and
+  `Иван Андреев`, not `Светлана`. Three letters or more still match anywhere.
+- **A bot's message is never a question waiting for your answer.** `review --unanswered`, the task rules and chat
+  stats now skip messages from bots, also when they read them from the store. Tasks opened for a bot's message before
+  stay open; close them by hand.
+- **wa's MCP server and help name only wa.** The instructions an agent gets start a text search with
+  `search messages` and no longer send it to `search all`, to wcat's mail search or to `wcat facts add`.
+- **`search all` reads less of a large store**, so a warm search is a little faster. Results are the same. Details in
+  [cli-core's changelog](https://github.com/WireCatLabs/cli-core/blob/main/CHANGELOG.md).
+- **The agent skill now starts only for requests about WhatsApp**: a named WhatsApp chat, person or group, a message
+  there, a reply to draft or send, syncing a chat or linking WhatsApp. A question that names no channel goes to
+  WireCat's search across all sources. The skill now starts a search with `search messages`, WhatsApp's own messages,
+  instead of `search all`, which adds notes.
+
 ## 0.52.0 — 29.11.2026
 
 ### Added
