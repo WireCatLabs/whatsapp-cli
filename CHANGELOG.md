@@ -3,6 +3,18 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
+## 0.54.0 — 29.11.2026
+
+### Security
+
+- **Search by meaning no longer lets ONNX Runtime report to Microsoft** (cli-core 3.4.0, was 3.3.0). Microsoft's ONNX
+  Runtime runs the meaning models once `wa models download` placed it. Its usage telemetry is on by default: on Linux
+  and macOS it kept a device id and an event queue in `~/.cache/Microsoft/DeveloperTools/.onnxruntime/` (macOS:
+  `~/Library/Application Support/Microsoft/DeveloperTools/.onnxruntime/`) and sent usage events to Microsoft. wa now
+  turns it off before the runtime loads. A folder written before this release stays until you delete it. Measured
+  before and after in
+  [cli-testing](https://github.com/WireCatLabs/cli-testing/blob/main/performance/search/onnx-telemetry/README.md).
+
 ## 0.53.0 — 29.11.2026
 
 ### Fixed
