@@ -15,7 +15,7 @@ const delivery = (value: Record<string, unknown>) =>
 
 const metadata = { display_phone_number: "70000000009", phone_number_id: "100000000000001" }
 
-const request = (body: Uint8Array, signature: string | null, url = "http://127.0.0.1:8766/") => ({
+const request = (body: Uint8Array, signature: string | null, url = "http://127.0.0.1:9466/") => ({
   method: "POST",
   url: new URL(url),
   headers: new Headers(signature === null ? {} : { "x-hub-signature-256": signature }),
@@ -51,7 +51,7 @@ describe("Meta's webhook deliveries", () => {
         ...request(
           new Uint8Array(),
           null,
-          `http://127.0.0.1:8766/?hub.mode=subscribe&hub.verify_token=${token}&hub.challenge=42`,
+          `http://127.0.0.1:9466/?hub.mode=subscribe&hub.verify_token=${token}&hub.challenge=42`,
         ),
         method: "GET",
       })
@@ -201,7 +201,7 @@ describe("the rest of a delivery", () => {
     ).toBeUndefined()
     expect(
       webhookIntake({ appSecret: APP_SECRET, verifyToken: undefined }).webhookHandshake({
-        ...request(new Uint8Array(), null, "http://127.0.0.1:8766/?hub.mode=subscribe&hub.verify_token=x"),
+        ...request(new Uint8Array(), null, "http://127.0.0.1:9466/?hub.mode=subscribe&hub.verify_token=x"),
         method: "GET",
       }),
     ).toMatchObject({ status: 403 })

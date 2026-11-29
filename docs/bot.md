@@ -86,7 +86,7 @@ Check it: `wa bot list` names `cloudtest`, `wa cloudtest bot me` names the test 
 
 Meta never lets a client ask for new messages. It sends each one to an HTTPS address you give it, and retries for up
 to seven days until that address answers. `bot watch --public-url` is that address's receiver: it listens on
-`127.0.0.1:8766` on your computer, and your tunnel publishes it.
+`127.0.0.1:9466` on your computer, and your tunnel publishes it.
 
 ```sh
 wa cloudtest bot watch --public-url https://laptop.tail1234.ts.net:8443

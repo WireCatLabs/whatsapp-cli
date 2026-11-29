@@ -144,7 +144,7 @@ wa personal mcp serve --http --port 8765 --public-url "$mcpPublicUrl"
 ## Run several servers together
 
 Each server needs its own local port and its own public HTTPS address. For example, keep `tg` on local `8765` and
-public `443`; run a second Funnel command with `--https=8443 8766`, and run `wa` with `--port 8766`. Use the second
+public `443`; run a second Funnel command with `--https=8443 8768`, and run `wa` with `--port 8768`. Use the second
 Funnel origin, with `:8443`, for `wa`'s `--public-url` and for its connector address ending in `/mcp`. Use your
 system's Tailscale command from above for the second Funnel command. Funnel supports public ports `443`, `8443` and
 `10000` ([Funnel command reference](https://tailscale.com/docs/reference/tailscale-cli/funnel)).
@@ -152,16 +152,16 @@ system's Tailscale command from above for the second Funnel command. Funnel supp
 ## Webhook receiver for a bot
 
 A WhatsApp Business number on the Cloud API gets its messages only by webhook, so its receiver is published the same
-way ([a WhatsApp Business number as a bot](bot.md)). `wa <profile> bot watch --public-url` listens on local `8766`.
+way ([a WhatsApp Business number as a bot](bot.md)). `wa <profile> bot watch --public-url` listens on local `9466`.
 With Funnel, publish it on a public port the MCP server does not use, such as `10000`:
 
 ```sh
-tailscale funnel --bg --https=10000 8766
+tailscale funnel --bg --https=10000 9466
 wa cloudtest bot watch --public-url https://laptop.tail1234.ts.net:10000
 ```
 
 Run `tailscale funnel status` first to see which public ports are taken. With a named Cloudflare Tunnel, add a second
-public hostname whose local service is `http://127.0.0.1:8766`. Enter the same origin as the Callback URL in Meta's
+public hostname whose local service is `http://127.0.0.1:9466`. Enter the same origin as the Callback URL in Meta's
 App Dashboard. The receiver keeps only deliveries signed with your app secret.
 
 ## Alternative: Cloudflare Tunnel
