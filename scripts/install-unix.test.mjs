@@ -10,7 +10,7 @@ if (!tarball || !engineTarball) throw new Error("Provide the packed npm tarball 
 const sandbox = mkdtempSync(join(tmpdir(), "wa-npm-install-"))
 const home = join(sandbox, "home")
 const prefix = join(sandbox, "prefix with spaces")
-const env = { ...process.env, HOME: home, USERPROFILE: home, WA_INSTALL_AGENT: "all", WA_NO_UPDATE_CHECK: "1" }
+const env = { ...process.env, HOME: home, USERPROFILE: home, WA_NO_UPDATE_CHECK: "1" }
 delete env.WA_ENGINE
 execFileSync(
   "npm",
@@ -19,17 +19,12 @@ execFileSync(
     "--global",
     "--prefix",
     prefix,
-    "--allow-scripts=@wirecat/whatsapp-cli",
-    "--foreground-scripts",
     resolve(tarball),
     // Together, because the engine of an unreleased version is not on npm yet.
     resolve(engineTarball),
   ],
   { env, stdio: "pipe" },
 )
-for (const directory of [".agents", ".claude"]) {
-  assert.ok(readFileSync(join(home, directory, "skills/whatsapp-cli/SKILL.md"), "utf8").includes("name: whatsapp-cli"))
-}
 const installed = join(prefix, "bin/wa")
 const version = execFileSync(installed, ["--version"], { env, encoding: "utf8" }).trim()
 assert.equal(version, JSON.parse(readFileSync("package.json", "utf8")).version)
@@ -48,6 +43,9 @@ for (const args of [
   ["skill", "install", "--for", "all", "--json"],
 ]) {
   execFileSync(installed, args, { env, stdio: "pipe" })
+}
+for (const directory of [".agents", ".claude"]) {
+  assert.ok(readFileSync(join(home, directory, "skills/whatsapp-cli/SKILL.md"), "utf8").includes("name: whatsapp-cli"))
 }
 console.log(
   `PASS: ${process.platform}, packed ${version}, real global install, engine ${version} resolved and run, both skill roots and CLI/help/skill commands`,

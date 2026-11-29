@@ -51,7 +51,7 @@ More: [compared with other tools](https://github.com/WireCatLabs/whatsapp-cli/bl
 ## Quick start
 
 ```sh
-npm install -g @wirecat/whatsapp-cli
+pnpm add -g @wirecat/whatsapp-cli    # or: npm install -g @wirecat/whatsapp-cli
 wa personal setup --agent claude       # also codex, cursor, gemini, all or none
 wa personal server install             # keep receiving in the background
 wa personal inbox                      # other people's unread messages; nothing is marked read

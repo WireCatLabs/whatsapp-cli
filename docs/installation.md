@@ -1,6 +1,6 @@
 # Installation
 
-Install `wa` with one npm command and keep it current with another. You need Node.js 22.16 or a newer 22, or 24 or
+Install `wa` with one command and keep it current with another. You need Node.js 22.16 or a newer 22, or 24 or
 newer.
 
 > ⚠️ **`wa` is an unofficial client of your real WhatsApp account.** WhatsApp may ban an account that uses one, and
@@ -21,13 +21,17 @@ newer.
 ## Install
 
 ```sh
-npm install --global @wirecat/whatsapp-cli
+pnpm add -g @wirecat/whatsapp-cli --config.minimumReleaseAgeExclude='@wirecat/*'
 wa --version
 ```
 
-npm also installs the engine, the program that speaks WhatsApp's protocol, as a separate small package for your
-system. It exists for Linux, macOS and Windows, on x64 and arm64. Keep optional packages on: `--omit=optional` leaves
-the engine out.
+npm works too: `npm install --global @wirecat/whatsapp-cli`. pnpm shares one copy of each package between all
+WireCat tools. pnpm installs only versions published at least a day ago, and `minimumReleaseAgeExclude` lifts that wait
+for WireCat's own packages. There is no install script to allow.
+
+The package manager also installs the engine, the program that speaks WhatsApp's protocol, as a separate small
+package for your system. It exists for Linux, macOS and Windows, on x64 and arm64. Keep optional packages on:
+`--omit=optional` leaves the engine out.
 
 Then link a profile and install the agent skill with `wa personal setup` (see [usage](usage.md)).
 
@@ -46,15 +50,7 @@ On Linux `server install` writes a systemd user unit, and on macOS a launchd age
 [`serve` as a service](archive.md#as-a-service).
 
 The install itself writes nothing into your agents' folders. To install the agent skill without linking, run
-`wa skill install` (`--for claude` or `--for agents` for one folder). To have the install do it, set
-`WA_INSTALL_AGENT` to `all`, `claude`, `codex`, `cursor` or `gemini`:
-`WA_INSTALL_AGENT=all npm install --global --allow-scripts=@wirecat/whatsapp-cli @wirecat/whatsapp-cli`.
-
-npm 12 blocks unapproved install hooks. If it prints `npm warn install-scripts` and says the package has
-`install scripts blocked because they are not covered by allowScripts`, `wa` still installs, but the
-`WA_INSTALL_AGENT` hook does not run. The scoped `--allow-scripts=@wirecat/whatsapp-cli` flag above allows that hook
-for this global install. Alternatively, leave hooks blocked and run `wa skill install` afterwards.
-See [npm's install-script policy](https://docs.npmjs.com/cli/v12/commands/npm-install/#allow-scripts).
+`wa skill install` (`--for claude` or `--for agents` for one folder).
 
 ## From source
 
@@ -112,7 +108,7 @@ Removing the command leaves your data. Unlink first, while `wa` is still there:
 ```sh
 wa personal server uninstall         # if you installed the background unit; stop it first
 wa personal session end              # unlinks the device on WhatsApp's side and deletes its keys here
-npm uninstall -g @wirecat/whatsapp-cli
+pnpm remove -g @wirecat/whatsapp-cli     # or: npm uninstall -g @wirecat/whatsapp-cli
 rm -rf ~/.config/whatsapp-cli ~/.local/share/whatsapp-cli ~/.cache/whatsapp-cli
 ```
 

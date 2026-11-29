@@ -21,7 +21,7 @@ if [ "${2:-}" = "--checkout" ]; then
     { echo "build first: pnpm build && (cd engine && go build -o bin/wa-engine ./cmd/wa-engine)" >&2; exit 1; }
   wa() { WA_ENGINE="$root/engine/bin/wa-engine" node "$root/dist/bin/wa.js" "$profile" "$@"; }
 else
-  command -v wa >/dev/null || { echo "wa is not installed: npm install --global @wirecat/whatsapp-cli" >&2; exit 1; }
+  command -v wa >/dev/null || { echo "wa is not installed: pnpm add -g @wirecat/whatsapp-cli" >&2; exit 1; }
   wa() { command wa "$profile" "$@"; }
 fi
 

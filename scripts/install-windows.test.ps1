@@ -8,7 +8,6 @@ $env:WA_CONFIG_DIR = Join-Path $testRoot 'config'
 $env:WA_STATE_DIR = Join-Path $testRoot 'state'
 $env:WA_CACHE_DIR = Join-Path $testRoot 'cache'
 $env:MESSAGING_STORE = Join-Path $testRoot 'messages.db'
-$env:WA_INSTALL_AGENT = 'all'
 $env:WA_NO_UPDATE_CHECK = '1'
 Remove-Item Env:WA_ENGINE -ErrorAction SilentlyContinue
 $node = (Get-Command node | Select-Object -First 1).Source
@@ -20,10 +19,14 @@ $key.SetValue('Path', $sentinel, [Microsoft.Win32.RegistryValueKind]::ExpandStri
 $key.Dispose()
 if (Get-Command wa -ErrorAction SilentlyContinue) { throw 'Expected wa to be absent before install.' }
 
-# The actual packed npm lifecycle hook must persist PATH and install skills without login. The engine package goes
-# in the same install, because the engine of an unreleased version is not on npm yet.
-& npm.cmd install --global --prefix $prefix --allow-scripts=@wirecat/whatsapp-cli --foreground-scripts $Tarball $EngineTarball
+# The package has no lifecycle hook: the installer repairs PATH and the CLI installs its skill, without login. The
+# engine package goes in the same install, because the engine of an unreleased version is not on npm yet.
+& npm.cmd install --global --prefix $prefix $Tarball $EngineTarball
 if ($LASTEXITCODE -ne 0) { throw 'Packed global npm install failed.' }
+& (Join-Path $PSScriptRoot '../install/windows.ps1') -RepairOnly -Prefix $prefix -NodeDirectory $nodeDirectory -Json | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'PATH repair failed.' }
+& (Join-Path $prefix 'wa.cmd') skill install --for all --json | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Skill install failed.' }
 $engineBinary = [Uri]::new((Join-Path $prefix 'node_modules/@wirecat/whatsapp-cli/dist/engine-binary.js')).AbsoluteUri
 $engine = & $node --input-type=module -e "import('$engineBinary').then((m) => console.log(m.engineBinary()))"
 if ($LASTEXITCODE -ne 0 -or $engine -notmatch 'whatsapp-engine-win32-') { throw 'The engine package did not resolve.' }
