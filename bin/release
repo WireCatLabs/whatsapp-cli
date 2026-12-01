@@ -8,6 +8,7 @@
 #
 #   bin/release           # publishes from GitHub Actions (.github/workflows/release.yml)
 #   bin/release --local   # publishes from this machine: NPM_TOKEN if exported, else the keyring
+#   bin/release --minor   # raises the minor even when the changelog needs only a patch (WC-REL-7)
 #
 # The npm token is never printed and never written to a file — not on success, not in an error.
 set -eu
@@ -16,11 +17,13 @@ set -eu
 publish_token=${NPM_TOKEN:-}
 unset NPM_TOKEN
 
-usage() { echo "usage: bin/release [--local]" >&2; exit 2; }
+usage() { echo "usage: bin/release [--local] [--minor]" >&2; exit 2; }
 mode=ci
+minor=""
 for arg; do
   case "$arg" in
     --local) mode=local ;;
+    --minor) minor=--minor ;;
     *) usage ;;
   esac
 done
@@ -110,11 +113,12 @@ rerun_if_changed "$@"
 # Two sessions preparing the same number is normal; the second takes the next free one (2026-09-29).
 latest=$(npm view "$package" version --prefer-online 2>/dev/null || true)
 versions=$(npm view "$package" versions --json --prefer-online 2>/dev/null) || versions=""
-next=$(node scripts/next-version.mjs "$version" "$latest" "$versions")
+# A patch, unless the changelog or the changes/ fragments hold a break, or --minor (WC-REL-7).
+next=$(node scripts/next-version.mjs "$version" "$latest" "$versions" . $minor)
 fragments=$(find changes -maxdepth 1 -type f -name '*.md' ! -name README.md 2>/dev/null | wc -l)
 if [ "$next" != "$version" ]; then
   taken=""
-  if published; then taken=1; why="$version is already on npm"; else why="$version is not above npm's latest $latest"; fi
+  if published; then taken=1; why="$version is already on npm"; else why="$version is not the next version over $latest"; fi
   echo "$why — publishing $next instead"
   # A version npm already has keeps its changelog section; the unreleased one becomes the new version.
   # shellcheck disable=SC2016 # The templates are JavaScript, not shell interpolation.
