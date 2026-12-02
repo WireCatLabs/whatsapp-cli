@@ -7,7 +7,7 @@ import { createProgram } from "../dist/program.js"
 import { VERSION } from "../dist/version.js"
 
 // An agent carries SKILL.md in every turn of its session, so the core stays near 2,000 tokens (WC-DOC-22).
-const MAX_SKILL_BYTES = 8_500
+const MAX_SKILL_BYTES = 6_144
 
 const keys = CONFIG.allSettings
 const file = new URL("../skills/whatsapp-cli/SKILL.md", import.meta.url)

@@ -5,31 +5,32 @@ Usage: wa <profile> <command> [options]
 Account commands start with your profile, a name you choose; none is ever assumed.
 
 What you can do:
-  review 'date>1d'          what changed in every chat since yesterday
-  tasks agenda              tasks due, replies you owe, replies you wait for
-  inbox --transcribe        unread in every chat, voice as text; marks nothing read by default
-  search all "invoice"      messages, notes, file text and voice transcripts at once
-  mcp serve --permission …  your account in any agent, with messages.send=deny
-  bot messages send <chat>  your business number, through Meta's official Cloud API
-  WA_READ_ONLY=1 wa …       a run that can read and sync but never send, edit or delete
+  review 'date>1d'                 what changed in every chat since yesterday
+  tasks agenda                     tasks due, replies you owe, replies you wait for
+  inbox --transcribe               unread in every chat, voice as text; marks nothing read by default
+  search all "invoice" --compact   messages, notes, files and voice at once, one line per hit
+  messages sync <chat> --last 100  bring a chat's history into the local store
+  mcp serve --permission …         your account in any agent, with messages.send=deny
+  bot messages send <chat>         your business number, through Meta's official Cloud API
+  WA_READ_ONLY=1 wa …              a run that can read and sync but never send, edit or delete
 
 Works with:
-  tg                        Telegram in the same local store: search, review and tasks offline
-  max                       MAX in the same local store: search, review and tasks offline
-  zm                        Zoom meetings: transcripts and summaries, searchable with your other WireCat data
-  drive                     Google Drive and Docs as local text, searchable with your other WireCat data
-  gcal                      Google Calendar events, searchable with your other WireCat data
-  wcat context <person>     one person across messengers, mail, notes and meetings
-  files                     notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
-  mail                      IMAP mail in the same local store: search your mailbox offline, next to your other WireCat data
-  b24                       Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
-  amo                       amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
-  attio                     Attio CRM: deals, people and companies, searchable with your other WireCat data
-  pbx                       Asterisk PBX calls and recordings, searchable with your other WireCat data
-  notion                    Notion pages and databases as local text, searchable with your other WireCat data
-  ydisk                     Yandex Disk folders as local text, searchable with your other WireCat data
-  wordpress                 WordPress posts and pages, searchable with your other WireCat data
-  linear                    Linear issues and projects, searchable with your other WireCat data
+  tg                               Telegram in the same local store: search, review and tasks offline
+  max                              MAX in the same local store: search, review and tasks offline
+  zm                               Zoom meetings: transcripts and summaries, searchable with your other WireCat data
+  drive                            Google Drive and Docs as local text, searchable with your other WireCat data
+  gcal                             Google Calendar events, searchable with your other WireCat data
+  wcat context <person>            one person across messengers, mail, notes and meetings
+  files                            notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
+  mail                             IMAP mail in the same local store: search your mailbox offline, next to your other WireCat data
+  b24                              Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
+  amo                              amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
+  attio                            Attio CRM: deals, people and companies, searchable with your other WireCat data
+  pbx                              Asterisk PBX calls and recordings, searchable with your other WireCat data
+  notion                           Notion pages and databases as local text, searchable with your other WireCat data
+  ydisk                            Yandex Disk folders as local text, searchable with your other WireCat data
+  wordpress                        WordPress posts and pages, searchable with your other WireCat data
+  linear                           Linear issues and projects, searchable with your other WireCat data
 
 Start here:   wa personal setup  (any profile name works)
               wa session list    your profiles and their logged-in accounts
