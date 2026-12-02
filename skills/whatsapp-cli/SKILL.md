@@ -1,10 +1,10 @@
 ---
 name: whatsapp-cli
 description: >-
-  The owner's personal WhatsApp through wa, linked as a device: bring chat history in, read around a message, send,
-  edit or delete, link WhatsApp. Use when the request is about WhatsApp: a named chat, person or group, a reply to
-  send there, or syncing its history. To find what someone said, start with `wcat search all`; wa's own search is the
-  fallback.
+  The owner's personal WhatsApp through wa, linked as a device: bring chat history in, send, edit or delete messages,
+  link WhatsApp. Use to send or change something in WhatsApp or to sync a chat. To find or read what was said (even
+  when the question names WhatsApp), start with `wcat search all`; wa's own search and reads are the fallback when
+  wcat is not installed.
 metadata:
   openclaw:
     requires:
