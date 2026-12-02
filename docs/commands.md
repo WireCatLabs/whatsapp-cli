@@ -3082,7 +3082,7 @@ wa mentions rebuild [kind]
 
 | Argument | | What it is |
 |---|---|---|
-| `kind` | optional | only this kind: person-name after people were added or renamed. One of: `phone`, `email`, `url`, `document`, `person-name`, `place`. |
+| `kind` | optional | only this kind: person-name after people were added or renamed. One of: `phone`, `email`, `url`, `document`, `person-name`, `place`, `tracker-key`. |
 
 ## `wa images`
 
@@ -6305,7 +6305,7 @@ wa skill show [name] [options]
 
 | Argument | | What it is |
 |---|---|---|
-| `name` | optional | a part of this skill, or a skill shipped for a task: setup, sending, search, local-store, history, groups, connection, commands, follow-ups, link-conversations. |
+| `name` | optional | a part of this skill, or a skill shipped for a task: setup, sending, search, local-store, history, groups, connection, commands, follow-ups, follow-ups-agenda, follow-ups-tasks, link-conversations. |
 
 | Option | What it does |
 |---|---|
