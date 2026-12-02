@@ -57,11 +57,9 @@ const setupCommandDefinition = (): Command =>
     .addHelpText(
       "after",
       "\nExamples:\n" +
-        "  wa personal setup                Guided setup of profile personal in your local terminal\n" +
         "  wa personal setup --agent codex  Install the skill for Codex\n" +
         "  wa work setup --agent claude     Set up a separate work profile\n" +
         "  wa personal setup --method phone Link with a pairing code instead of QR\n" +
-        "\nThe first word names the profile; every later command names it too.\n" +
         "\nAllow about 5 minutes: the phone pushes your recent history once, right after linking.\n" +
         "Scan the QR in WhatsApp: Settings > Linked devices > Link a device.\n" +
         "Type your phone number only in the terminal.\n" +
