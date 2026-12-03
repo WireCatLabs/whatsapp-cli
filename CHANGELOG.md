@@ -3,6 +3,36 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
+## 0.55.1 — 03.12.2026
+
+### Added
+
+- **`search all --quick`** finds words and word starts only, for typing as you go: no meaning, no typo fixes, and it
+  writes nothing. Built on @wirecat/cli-core 3.6.0 and @wirecat/cli-base 3.1.4 (were 3.4.1 and 2.1.0).
+
+### Fixed
+
+- **Times show in your own time zone, with the offset.** Text lines printed stored times in UTC with no mark, so a
+  message sent at 00:30 in Madrid read as the day before. They now show `2026-01-15 00:30 +01:00`, and a `--compact`
+  row prints the whole date with its year (`2026-06-10 14:33 +02:00`, was `06-10 12:33`). A `--json` answer keeps
+  every UTC field and adds `<field>_local` beside it, with the zone in `meta.timezone`. Built on @wirecat/cli-core
+  3.9.0 and @wirecat/cli-base 3.2.0 (were 3.6.0 and 3.1.4).
+- **`wa --help` is shorter and points agents to the skill first**, and `wa commands` prints an index of its groups
+  when the full list is too long. `wa skill show follow-ups-agenda` and `follow-ups-tasks` print the two parts of
+  the follow-ups skill, and `wa mentions rebuild` takes `tracker-key`.
+- **A search never writes to the local store**, so a store this CLI may not write is searched too. A command that
+  writes indexes what it stored when it closes the store.
+- **The release checks keep passing after 2026-12-11.** cli-base 2.x's audit named shared differences due on
+  2026-11-27, which cli-base 3.1.4 has reviewed.
+- **The agent skill starts a question with `wcat search all`** and falls back to wa's own search when wcat is not
+  installed; wa stays the tool to sync, read around a message and send. `SKILL.md` is 5.6 KB (was 8.2 KB). `wa --help`
+  suggests `search all … --compact` and `messages sync`, and `wa setup --help` is shorter.
+- **The agent skill no longer claims every WhatsApp question.** Its description keeps syncing, sending, changing
+  and linking for wa, and says to find or read what was said with `wcat search all` first, even when the question
+  names WhatsApp; wa's own search and reads are the fallback when wcat is not installed.
+- **wa moves to cli-core 3.10.1 and cli-base 3.2.3**, which stops the crash when two cli-base copies share one npm
+  tree.
+
 ## 0.55.0 — 30.11.2026
 
 ### Fixed
