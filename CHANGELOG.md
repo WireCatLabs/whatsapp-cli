@@ -3,6 +3,14 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
+## 0.55.2 — 04.12.2026
+
+### Fixed
+
+- **wa moves to cli-core 3.12.0 and cli-base 3.2.5.** The store moves to version 89, which adds notifications, so
+  `wa` keeps reading a store that another WireCat tool on 3.12.0 has already moved. A sync run by WireCat Desktop
+  prints its progress, which Desktop shows.
+
 ## 0.55.1 — 03.12.2026
 
 ### Added
