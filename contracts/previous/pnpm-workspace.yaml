@@ -3,3 +3,6 @@ minimumReleaseAgeExclude:
 ignoredOptionalDependencies:
   - '@wirecat/whatsapp-engine-*'
 allowBuilds: {}
+# The old releases pin cross-spawn 7.0.6 exactly (GHSA-ghv9-86vm-4v8m, Windows only).
+overrides:
+  'cross-spawn@7': 7.1.2
