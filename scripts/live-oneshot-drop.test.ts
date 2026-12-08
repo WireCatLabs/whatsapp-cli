@@ -41,7 +41,7 @@ error_code() { json 'd.error.code' <"$errs"; }
 ${parsing}
 serve_running() { node "$wa" __running; }
 lock_of() { node "$wa" __lock; }
-find_serve() { serve=101; engine=102; serve_err=/dev/null; case "$WA_ONESHOT_FIXTURE_MODE" in managed-*) serve_unit=fixture.service ;; esac; }
+find_serve() { serve=101; engine=102; serve_err=/dev/null; case "$WCWA_ONESHOT_FIXTURE_MODE" in managed-*) serve_unit=fixture.service ;; esac; }
 stop_serve() { stopped=yes; node "$wa" __stop; }
 restore_serve() { [ "$stopped" = yes ] || return 0; node "$wa" __restore; stopped=no; started=103; }
 hold_signals() { :; }
@@ -62,8 +62,8 @@ confirm() {
     env: {
       ...process.env,
       PATH: `${bin}:${process.env.PATH ?? ""}`,
-      WA_ONESHOT_FIXTURE_STATE: state,
-      WA_ONESHOT_FIXTURE_MODE: mode,
+      WCWA_ONESHOT_FIXTURE_STATE: state,
+      WCWA_ONESHOT_FIXTURE_MODE: mode,
     },
   })
   if (result.error) throw result.error

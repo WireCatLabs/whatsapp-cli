@@ -297,8 +297,8 @@ describe("startGoEngine", () => {
     ).rejects.toMatchObject({ message: expect.stringContaining(`${enginePackage()} is missing`) })
   })
 
-  it("runs WA_ENGINE over an installed engine package, and a checkout's own build without either", () => {
-    expect(engineBinary({ WA_ENGINE: "/opt/wa-engine" })).toBe("/opt/wa-engine")
+  it("runs WCWA_ENGINE over an installed engine package, and a checkout's own build without either", () => {
+    expect(engineBinary({ WCWA_ENGINE: "/opt/wa-engine" })).toBe("/opt/wa-engine")
     expect(engineBinary({})).toBe(
       fileURLToPath(
         new URL(`../../engine/bin/wa-engine${process.platform === "win32" ? ".exe" : ""}`, import.meta.url),
@@ -308,8 +308,8 @@ describe("startGoEngine", () => {
   })
 })
 
-// Full validation builds the engine and sets WA_ENGINE_TESTS=required, so a missing binary fails there, not skips.
-const noEngine = !existsSync(engineBinary()) && process.env.WA_ENGINE_TESTS !== "required"
+// Full validation builds the engine and sets WCWA_ENGINE_TESTS=required, so a missing binary fails there, not skips.
+const noEngine = !existsSync(engineBinary()) && process.env.WCWA_ENGINE_TESTS !== "required"
 
 describe.skipIf(noEngine)("the built Go engine", () => {
   const storePath = () => join(mkdtempSync(join(tmpdir(), "wa-engine-")), "private.db")

@@ -1,6 +1,6 @@
 // wa-engine speaks WhatsApp through whatsmeow for wa. It reads requests as JSON lines on stdin and writes answers
 // and events as JSON lines on stdout; the contract is src/engine/contract.ts. It writes no message, name or number
-// anywhere else: stderr gets fixed wording only, and whatsmeow's own log is off unless WA_ENGINE_LOG names a file,
+// anywhere else: stderr gets fixed wording only, and whatsmeow's own log is off unless WCWA_ENGINE_LOG names a file,
 // where phone numbers and user ids are masked.
 package main
 
@@ -103,13 +103,13 @@ func main() {
 }
 
 func whatsmeowLog() (waLog.Logger, func()) {
-	path := os.Getenv("WA_ENGINE_LOG")
+	path := os.Getenv("WCWA_ENGINE_LOG")
 	if path == "" {
 		return waLog.Noop, func() {}
 	}
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "wa-engine: cannot open WA_ENGINE_LOG; logging off")
+		fmt.Fprintln(os.Stderr, "wa-engine: cannot open WCWA_ENGINE_LOG; logging off")
 		return waLog.Noop, func() {}
 	}
 	logger := zerolog.New(redacting{file}).With().Timestamp().Logger().Level(zerolog.WarnLevel)

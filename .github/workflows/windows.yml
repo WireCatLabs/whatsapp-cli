@@ -16,7 +16,7 @@ jobs:
         os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     env:
-      WA_NO_UPDATE_CHECK: "1"
+      WCWA_NO_UPDATE_CHECK: "1"
     steps:
       # Otherwise checkout turns every line ending into CRLF and fixtures stop matching.
       - run: git config --global core.autocrlf false

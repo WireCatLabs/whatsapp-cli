@@ -78,7 +78,7 @@ func main() {
 	if len(os.Args) < 2 {
 		fail("usage: wa-probe link <phone> [minutes] | send-self")
 	}
-	dataDir := os.Getenv("WA_PROBE_DIR")
+	dataDir := os.Getenv("WCWA_PROBE_DIR")
 	if dataDir == "" {
 		home, _ := os.UserHomeDir()
 		dataDir = filepath.Join(home, ".local", "share", "whatsapp-cli", "probe")
@@ -149,7 +149,7 @@ func newClient(ctx context.Context, dataDir string) (*whatsmeow.Client, *os.File
 	}
 	logger := waLog.Zerolog(zerolog.New(logFile).With().Timestamp().Logger().Level(zerolog.InfoLevel))
 
-	session := os.Getenv("WA_PROBE_STORE")
+	session := os.Getenv("WCWA_PROBE_STORE")
 	if session == "" {
 		session = filepath.Join(dataDir, "session.db")
 	}
@@ -349,11 +349,11 @@ func older(ctx context.Context, client *whatsmeow.Client, chatArg, anchor string
 		fail(err.Error())
 	}
 	info := types.MessageInfo{
-		MessageSource: types.MessageSource{Chat: chat, IsFromMe: os.Getenv("WA_PROBE_FROM_ME") == "1"},
+		MessageSource: types.MessageSource{Chat: chat, IsFromMe: os.Getenv("WCWA_PROBE_FROM_ME") == "1"},
 		ID:            anchor,
 		Timestamp:     time.Now(),
 	}
-	if at := os.Getenv("WA_PROBE_AT"); at != "" {
+	if at := os.Getenv("WCWA_PROBE_AT"); at != "" {
 		var unix int64
 		fmt.Sscan(at, &unix)
 		info.Timestamp = time.Unix(unix, 0)

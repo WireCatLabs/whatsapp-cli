@@ -94,7 +94,7 @@ describe("wa upgrade", () => {
 
 describe("wa upgrade and a running server", () => {
   const serving = (profile: string) => {
-    const lock = join(process.env.WA_STATE_DIR ?? "", "serve", `${profile}.lock`)
+    const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", `${profile}.lock`)
     mkdirSync(dirname(lock), { recursive: true })
     writeFileSync(lock, JSON.stringify({ pid: process.pid, startedAt: "2026-09-29T10:00:00.000Z" }))
     onTestFinished(() => rmSync(lock, { force: true }))

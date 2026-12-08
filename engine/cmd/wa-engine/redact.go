@@ -27,7 +27,7 @@ func maskNumber(match []byte) []byte {
 	return []byte("…")
 }
 
-// redacting drops media URLs and masks phone numbers and user ids before a line reaches WA_ENGINE_LOG. zerolog writes each event in one
+// redacting drops media URLs and masks phone numbers and user ids before a line reaches WCWA_ENGINE_LOG. zerolog writes each event in one
 // Write, so a match never splits across two calls.
 type redacting struct{ out io.Writer }
 

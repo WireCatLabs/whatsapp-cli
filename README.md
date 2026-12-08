@@ -198,11 +198,11 @@ Several accounts are several profiles, and the profile is **the first word**, no
 ```sh
 wa personal chats list     # profile "personal"
 wa work chats list         # profile "work"
-export WA_PROFILE=work     # or for the whole shell session
+export WCWA_PROFILE=work     # or for the whole shell session
 ```
 
 `wa` never picks a profile for you, not even the only one: a command that uses an account and has no profile named
-stops and lists the profiles on this computer. Name one or set `WA_PROFILE`. Each profile is a linked device of its
+stops and lists the profiles on this computer. Name one or set `WCWA_PROFILE`. Each profile is a linked device of its
 own, with its own one connection.
 
 More: [linking, devices and profiles](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/sessions.md) · [profiles](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/profiles.md)

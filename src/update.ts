@@ -16,7 +16,7 @@ export const { installer, latest, runUpdate, updateNotice } = appUpdate({
   entry: import.meta.url,
   statePath: (env) => join(pathsFor(env).state, "update-check.json"),
   enabled: (env) => resolveSettings({}, { env, needsProfile: false }).updateCheck,
-  offVariables: ["WA_NO_UPDATE_CHECK"],
+  offVariables: ["WCWA_NO_UPDATE_CHECK"],
 })
 
 /** This install's own entry point — after an update, the new code at the same path. */

@@ -23,7 +23,7 @@ export const engineState = (
     const hint =
       installer(update) === "checkout"
         ? "build it with `pnpm engine:build`"
-        : "reinstall wa, or set WA_ENGINE to the engine's path"
+        : "reinstall wa, or set WCWA_ENGINE to the engine's path"
     return { path, found: false, hint }
   }
 }

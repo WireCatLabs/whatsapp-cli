@@ -374,13 +374,13 @@ describe("a bot profile beside the accounts", () => {
   })
 
   it("**is no account in `session list`**, and `bot list` names it with no profile word", async () => {
-    const sandboxProfile = process.env.WA_PROFILE
-    delete process.env.WA_PROFILE
+    const sandboxProfile = process.env.WCWA_PROFILE
+    delete process.env.WCWA_PROFILE
     const unnamed = async () => {
       try {
         return { accounts: await wa(["session", "list", "--json"]), bots: await wa(["bot", "list", "--json"]) }
       } finally {
-        process.env.WA_PROFILE = sandboxProfile
+        process.env.WCWA_PROFILE = sandboxProfile
       }
     }
     const { accounts, bots } = await unnamed()

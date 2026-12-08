@@ -76,7 +76,7 @@ const missing = () =>
   new EngineError(
     "provider_unavailable",
     `the WhatsApp engine is not installed — ${enginePackage()} is missing: reinstall @wirecat/whatsapp-cli ` +
-      "without --omit=optional, or set WA_ENGINE to the engine's path",
+      "without --omit=optional, or set WCWA_ENGINE to the engine's path",
   )
 
 interface Pending {

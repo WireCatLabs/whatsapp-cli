@@ -35,7 +35,7 @@ linking. If your process predates installation, refresh your shell PATH yourself
 
 ## Moved folders
 
-**`WA_CONFIG_DIR`, `WA_STATE_DIR` and `WA_CACHE_DIR` move the device keys too.** With them a profile looks for
+**`WCWA_CONFIG_DIR`, `WCWA_STATE_DIR` and `WCWA_CACHE_DIR` move the device keys too.** With them a profile looks for
 another device and may answer "not linked" although the owner linked it. `wa config show` says whether they are set.
 Do not link again; ask the owner.
 

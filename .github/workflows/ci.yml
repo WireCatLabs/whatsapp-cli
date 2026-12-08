@@ -76,11 +76,11 @@ jobs:
           cache: ${{ !inputs.pack && 'pnpm' || '' }}
           package-manager-cache: ${{ !inputs.pack }}
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      # The sandbox drops WA_ENGINE, so the shipped linux-x64 build goes where a checkout's own build would.
+      # The sandbox drops WCWA_ENGINE, so the shipped linux-x64 build goes where a checkout's own build would.
       - run: mkdir -p engine/bin && cp packages/engine-linux-x64/bin/wa-engine engine/bin/
       - name: the TypeScript client against the built engine
         env:
-          WA_ENGINE_TESTS: required
+          WCWA_ENGINE_TESTS: required
         run: pnpm exec vitest run src/engine/go-engine.test.ts
       # A release packs the engine here, from the build the tests above ran, and names the tarballs' digests:
       # release.yml publishes exactly these files and builds nothing again (WC-REL-12).

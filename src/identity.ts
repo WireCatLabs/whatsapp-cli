@@ -7,7 +7,7 @@ import { VERSION } from "./version.js"
 export const WA: AppIdentity = {
   command: "wa",
   appName: "whatsapp-cli",
-  envPrefix: "WA",
+  envPrefix: "WCWA",
   description: "A personal WhatsApp account from the command line, as a linked device, for agents and scripts",
   version: VERSION,
   issues: "https://github.com/WireCatLabs/whatsapp-cli/issues/new",

@@ -132,7 +132,7 @@ Besides the version, the runtime, the profile, the config file and the local sto
 WhatsApp's from disk, without starting anything:
 
 - **`engine`** — whether the engine program is there to start, and its path. When it is missing, the hint says what
-  to do: reinstall `wa` with optional packages on, set `WA_ENGINE`, or in a source checkout run `pnpm engine:build`.
+  to do: reinstall `wa` with optional packages on, set `WCWA_ENGINE`, or in a source checkout run `pnpm engine:build`.
 - **`device`** — whether the device keys exist, and whether `private.db`, its `-wal` and `-shm` files or their folder
   can be read by other users of this machine. Each such file comes with the `chmod` command that fixes it. `doctor`
   never opens the keys and never changes a file mode itself. Unix file-mode checks are skipped on Windows.

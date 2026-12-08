@@ -12,11 +12,11 @@ const setup = (latest: string | Error = "99.0.0") => {
   const home = mkdtempSync(join(process.env.TMPDIR as string, "update-"))
   const env: NodeJS.ProcessEnv = {
     ...process.env,
-    WA_NO_UPDATE_CHECK: undefined,
+    WCWA_NO_UPDATE_CHECK: undefined,
     CI: undefined,
     NO_UPDATE_NOTIFIER: undefined,
-    WA_STATE_DIR: join(home, "state"),
-    WA_CONFIG_DIR: join(home, "config"),
+    WCWA_STATE_DIR: join(home, "state"),
+    WCWA_CONFIG_DIR: join(home, "config"),
   }
   let asked = 0
   let now = 1_000_000
@@ -55,7 +55,7 @@ describe("the daily line about a newer version", () => {
     env.CI = "true"
     expect(await notice()).toBeUndefined()
     env.CI = undefined
-    env.WA_NO_UPDATE_CHECK = "1"
+    env.WCWA_NO_UPDATE_CHECK = "1"
     expect(await notice()).toBeUndefined()
     expect(asked()).toBe(0)
   })
@@ -70,9 +70,9 @@ describe("the daily line about a newer version", () => {
 
   it("stays off when the defaults say updateCheck: false", async () => {
     const { notice, env, asked } = setup()
-    mkdirSync(env.WA_CONFIG_DIR as string, { recursive: true })
+    mkdirSync(env.WCWA_CONFIG_DIR as string, { recursive: true })
     writeFileSync(
-      join(env.WA_CONFIG_DIR as string, "config.json"),
+      join(env.WCWA_CONFIG_DIR as string, "config.json"),
       JSON.stringify({ defaults: { update_check: false } }),
     )
     expect(await notice()).toBeUndefined()

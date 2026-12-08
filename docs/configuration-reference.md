@@ -17,7 +17,7 @@ No setting can hold a secret: the file has no field for the device keys, a phone
 For each setting, the first of these that is set:
 
 1. an option on the command line (`--limit 50`, `--record`, `--timeout 30s`)
-2. an environment variable (`WA_PROFILE`, `WA_TIMEOUT`)
+2. an environment variable (`WCWA_PROFILE`, `WCWA_TIMEOUT`)
 3. the profile's own entry in the config file
 4. `defaults` in the config file, shared by every profile
 5. the built-in default
@@ -26,7 +26,7 @@ For each setting, the first of these that is set:
 
 ## The file
 
-`~/.config/whatsapp-cli/config.json`. No setting picks a profile: the first word (`wa work …`) or `WA_PROFILE` names
+`~/.config/whatsapp-cli/config.json`. No setting picks a profile: the first word (`wa work …`) or `WCWA_PROFILE` names
 it. Without either, a command that uses an account stops with exit code `2` and lists the profiles on this computer.
 
 | Setting | Default | What it does | Overridden for one run by |
@@ -50,17 +50,17 @@ it. Without either, a command that uses an account stops with exit code `2` and 
 | `runs_size_limit_mb` | `200` | the runs folder's size limit; past it, the oldest runs that worked are removed first | none |
 | `permissions` | everything allowed, except deleting and a few other changes ask | what the profile may do, per command | none; `--yes` only answers `ask`, it never lifts `deny` |
 | `sends_per_hour` | `30` | the most sends in any hour | none |
-| `requests_per_minute` | `20` | requests a minute, shared by every process of the profile; `0` turns it off | `WA_REQUESTS_PER_MINUTE` |
+| `requests_per_minute` | `20` | requests a minute, shared by every process of the profile; `0` turns it off | `WCWA_REQUESTS_PER_MINUTE` |
 | `transcribe_with` | `auto` | who turns voice into text: `auto`, `messenger` or `local` | `--local`, or `--model` |
 | `speech_model` | none | which downloaded speech model `--local` uses | `--model` |
 | `read_other_bots` | `false` | accept messages identified as coming from other bots; bot profiles only | none |
-| `update_check` | `true` | the daily "a newer version exists" line; only under `defaults` | none; `WA_NO_UPDATE_CHECK`, `NO_UPDATE_NOTIFIER` or `CI` turn it off |
+| `update_check` | `true` | the daily "a newer version exists" line; only under `defaults` | none; `WCWA_NO_UPDATE_CHECK`, `NO_UPDATE_NOTIFIER` or `CI` turn it off |
 | `skill_hint` | `true` | a line, at most once a day, for an agent whose copy of the skill is missing or older; only under `defaults` | none |
 | `embedding_provider` | `local` | local model or `openai` | `--embedding-provider` |
 | `embedding_model` | provider default | embedding model | `--model` |
 | `embedding_base_url` | provider default | embedding API endpoint | `--base-url` |
 | `embedding_dims` | model default | integer 1–65,536 | `--dims` |
-| `models` | none | external models by purpose | `WA_MODELS_*` variables |
+| `models` | none | external models by purpose | `WCWA_MODELS_*` variables |
 
 The settings for search stemming, phone countries, tasks and account groups (`search_stemmers.*`, `phone_countries`,
 `task_*`, `account_groups.*`) are listed under [`wa config set`](commands.md#wa-config-set).
@@ -89,16 +89,16 @@ the access token lives in the system keyring ([a WhatsApp Business number as a b
 
 | Variable | What it does |
 |---|---|
-| `WA_PROFILE` | the profile, when the first word does not name one |
-| `WA_PROFILE_LOCK` | pins the process to one profile; any other is refused |
-| `WA_TIMEOUT` | the same as `--timeout`: `500ms`, `30s` or `2m` for the whole command |
-| `WA_REQUESTS_PER_MINUTE` | the same as `requests_per_minute`, and wins over it |
-| `WA_CONFIG_DIR`, `WA_STATE_DIR`, `WA_CACHE_DIR` | move the three directories |
+| `WCWA_PROFILE` | the profile, when the first word does not name one |
+| `WCWA_PROFILE_LOCK` | pins the process to one profile; any other is refused |
+| `WCWA_TIMEOUT` | the same as `--timeout`: `500ms`, `30s` or `2m` for the whole command |
+| `WCWA_REQUESTS_PER_MINUTE` | the same as `requests_per_minute`, and wins over it |
+| `WCWA_CONFIG_DIR`, `WCWA_STATE_DIR`, `WCWA_CACHE_DIR` | move the three directories |
 | `MESSAGING_STORE` | the path of the local store file |
 | `WIRECAT_STATE_DIR` | the WireCat folder every CLI shares: the local store and the speech models |
-| `WA_READ_ONLY` | `1` makes this process read-only: every change, linking and unlinking the device included, is refused |
-| `WA_ENGINE` | the path of an engine program to run instead of the installed one |
-| `WA_ENGINE_LOG` | where the engine appends its warnings, phone numbers masked; unset, the profile's provider log, which `doctor` counts (`provider_log`) |
-| `WA_NO_UPDATE_CHECK` | `1` turns off the daily "a newer version exists" line |
+| `WCWA_READ_ONLY` | `1` makes this process read-only: every change, linking and unlinking the device included, is refused |
+| `WCWA_ENGINE` | the path of an engine program to run instead of the installed one |
+| `WCWA_ENGINE_LOG` | where the engine appends its warnings, phone numbers masked; unset, the profile's provider log, which `doctor` counts (`provider_log`) |
+| `WCWA_NO_UPDATE_CHECK` | `1` turns off the daily "a newer version exists" line |
 | `NO_COLOR` | no colour in the table view |
-| `WA_EMBEDDING_*`, `WA_MODELS_*` | model settings |
+| `WCWA_EMBEDDING_*`, `WCWA_MODELS_*` | model settings |

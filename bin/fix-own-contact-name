@@ -51,10 +51,10 @@ read -r answer || exit 130
 
 store=$(mktemp -d "${TMPDIR:-/tmp}/wa-fix-own.XXXXXX")
 
-# Not bin/wa: in the main checkout it opens the shared store. WA_ENGINE: an engine package installed beside the CLI
+# Not bin/wa: in the main checkout it opens the shared store. WCWA_ENGINE: an engine package installed beside the CLI
 # would win over the engine just built, and only the new one answers saveOwnContact.
 fresh() {
-  WA_CONFIG_DIR="$main/.wa/config" WA_STATE_DIR="$state" WA_CACHE_DIR="$main/.wa/cache" WA_ENGINE="$engine_bin" \
+  WCWA_CONFIG_DIR="$main/.wa/config" WCWA_STATE_DIR="$state" WCWA_CACHE_DIR="$main/.wa/cache" WCWA_ENGINE="$engine_bin" \
     MESSAGING_STORE="$store/messages.db" node "$main/dist/bin/wa.js" "$@"
 }
 
@@ -149,7 +149,7 @@ done
 # One engine run per step, so the questions in between are asked with the device closed. The profile name goes to a
 # file in the throwaway folder, not through the output, which holds fixed words, four digits and error codes only.
 engine_run() {
-  WA_CONFIG_DIR="$main/.wa/config" WA_STATE_DIR="$state" WA_CACHE_DIR="$main/.wa/cache" WA_ENGINE="$engine_bin" \
+  WCWA_CONFIG_DIR="$main/.wa/config" WCWA_STATE_DIR="$state" WCWA_CACHE_DIR="$main/.wa/cache" WCWA_ENGINE="$engine_bin" \
     MESSAGING_STORE="$store/messages.db" FIX_STEP="$1" FIX_KEY="${2:-}" FIX_DIGITS="$digits" FIX_STORE="$store" \
     node --input-type=module -e '
       const { FIX_STEP: step, FIX_KEY: key, FIX_DIGITS: digits, FIX_STORE: store } = process.env

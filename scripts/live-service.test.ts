@@ -72,10 +72,10 @@ systemctl() {
       if [ "$mode" = wrong-manager ]; then echo 999; else echo "$current_pid"; fi ;;
     *--property=Environment*)
       case "$mode" in
-        wrong-environment) echo 'WA_PROFILE=another WA_CONFIG_DIR=/fixture/wa/.wa/config WA_STATE_DIR=/fixture/wa/.wa/state' ;;
-        wrong-path) echo 'WA_PROFILE=receiver WA_CONFIG_DIR=/elsewhere WA_STATE_DIR=/fixture/wa/.wa/state' ;;
-        quoted-environment) echo 'OTHER=" WA_PROFILE=receiver " WA_CONFIG_DIR=/fixture/wa/.wa/config WA_STATE_DIR=/fixture/wa/.wa/state' ;;
-        *) echo "WA_PROFILE=$default_profile WA_CONFIG_DIR=/fixture/wa/.wa/config WA_STATE_DIR=/fixture/wa/.wa/state" ;;
+        wrong-environment) echo 'WCWA_PROFILE=another WCWA_CONFIG_DIR=/fixture/wa/.wa/config WCWA_STATE_DIR=/fixture/wa/.wa/state' ;;
+        wrong-path) echo 'WCWA_PROFILE=receiver WCWA_CONFIG_DIR=/elsewhere WCWA_STATE_DIR=/fixture/wa/.wa/state' ;;
+        quoted-environment) echo 'OTHER=" WCWA_PROFILE=receiver " WCWA_CONFIG_DIR=/fixture/wa/.wa/config WCWA_STATE_DIR=/fixture/wa/.wa/state' ;;
+        *) echo "WCWA_PROFILE=$default_profile WCWA_CONFIG_DIR=/fixture/wa/.wa/config WCWA_STATE_DIR=/fixture/wa/.wa/state" ;;
       esac ;;
     *--property=Transient*)
       if [ "$mode" = transient ]; then echo yes; else echo no; fi ;;

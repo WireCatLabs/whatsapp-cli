@@ -20,7 +20,7 @@ owner.home = mkdtempSync(join(tmpdir(), "owner-"))
 const configOnlyMoved = (): NodeJS.ProcessEnv => {
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: owner.home, USERPROFILE: owner.home }
   for (const name of [
-    "WA_STATE_DIR",
+    "WCWA_STATE_DIR",
     "XDG_DATA_HOME",
     "XDG_CONFIG_HOME",
     "XDG_CACHE_HOME",
@@ -64,7 +64,7 @@ describe("a run with moved folders and the owner's linked device (WC-SECR-24)", 
     const account = join(state, "accounts", "side.json")
     mkdirSync(dirname(account), { recursive: true })
     writeFileSync(account, JSON.stringify({ account: "601" }))
-    const config = join(env.WA_CONFIG_DIR ?? "", "config.json")
+    const config = join(env.WCWA_CONFIG_DIR ?? "", "config.json")
     mkdirSync(dirname(config), { recursive: true })
     writeFileSync(config, JSON.stringify({ profiles: { side: {} } }))
     const streams = captureStreams()
@@ -85,7 +85,7 @@ describe("a run with moved folders and the owner's linked device (WC-SECR-24)", 
   it("**account remove --delete-data refuses before cli-core signs out or forgets the profile**", async () => {
     const env = configOnlyMoved()
     const store = ownersDevice("other", env)
-    const config = join(env.WA_CONFIG_DIR ?? "", "config.json")
+    const config = join(env.WCWA_CONFIG_DIR ?? "", "config.json")
     mkdirSync(dirname(config), { recursive: true })
     writeFileSync(config, JSON.stringify({ profiles: { other: {} } }))
     const streams = captureStreams()

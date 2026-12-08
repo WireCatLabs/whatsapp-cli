@@ -90,7 +90,7 @@ links, and the socket carries new messages after that. So `WHATSAPP.history` is 
   20 s for the matching `events.MediaRetry`, decrypts the new path and downloads again, all inside the one `download`
   request, so a one-shot command and one relayed through `serve` behave the same. The CLI sends the message's key with
   the attachment, from the store. Each way the retry fails has its reason (`media.*`, registered in
-  `src/reasons.ts`); a download the new upload served logs `media.reuploaded` to `WA_ENGINE_LOG`, the only sign of
+  `src/reasons.ts`); a download the new upload served logs `media.reuploaded` to `WCWA_ENGINE_LOG`, the only sign of
   it. The `download` request then answers the new path (`waDownloaded`; `null` when WhatsApp still kept the file),
   and the adapter sets the whole ref with that path as the file's `providerRef`, which cli-core saves on the stored
   attachment, so a later download and `messages forward` use it. Usually only the path changes, as mautrix-whatsapp
@@ -172,7 +172,7 @@ process. Why Go and why whatsmeow: [the protocol decision](https://github.com/Wi
   under `serve`). When the phone sent fewer messages than asked, or only messages the contract skips, the engine asks
   again from the oldest one it sent, one second apart, at most three asks and 25 s in all; what arrived before a
   timeout is answered, not dropped. cli-core pages above this, 50 at a time and 5–10 s apart: a page is one `older`.
-  The engine's log (`WA_ENGINE_LOG`) gets a line per `ON_DEMAND` batch with only counts and yes/no: how it was
+  The engine's log (`WCWA_ENGINE_LOG`) gets a line per `ON_DEMAND` batch with only counts and yes/no: how it was
   matched, how many messages, the chunk and progress, and whether the notification names the request's id.
 - **Group and people requests** (`engine/cmd/wa-engine/groups.go`, `people.go`; the contract in
   [`src/engine/groups.ts`](../../src/engine/groups.ts)): `group` (with `withLink` for the invite link, which only
@@ -314,7 +314,7 @@ process. Why Go and why whatsmeow: [the protocol decision](https://github.com/Wi
   WhatsApp's own marks (`toWhatsApp` in `src/adapter/format-markdown.ts`), so the engine only ever sends text.
 - **Nothing private on stderr or in a log.** The engine writes fixed wording to stderr. whatsmeow's own log names
   JIDs, and a phone JID is a phone number. Its warnings go to cli-core's per-profile provider log
-  (`providerLogPathFor`, mode 600, capped at 1 MB with one older file; `WA_ENGINE_LOG=<file>` moves them), tagged with a
+  (`providerLogPathFor`, mode 600, capped at 1 MB with one older file; `WCWA_ENGINE_LOG=<file>` moves them), tagged with a
   `kind` that `doctor` counts per day (`decrypt`, `history`, `media`, `socket`), through a writer that masks every
   user JID (phone, device or LID form, and an old group id, which starts with its creator's number) and any other run
   of seven or more digits
@@ -334,7 +334,7 @@ process. Why Go and why whatsmeow: [the protocol decision](https://github.com/Wi
   holding one static binary built without cgo by
   [`scripts/engine-packages.mjs`](../../scripts/engine-packages.mjs). `@wirecat/whatsapp-cli` lists all six as
   `optionalDependencies` pinned to its own version, and npm installs only the one whose `os` and `cpu` match.
-  `engineBinary()` runs `WA_ENGINE` if set, else that package's `bin/wa-engine` found with `require.resolve`, else the
+  `engineBinary()` runs `WCWA_ENGINE` if set, else that package's `bin/wa-engine` found with `require.resolve`, else the
   checkout's `engine/bin/wa-engine`. No install script is involved: pnpm and npm block dependencies' scripts by
   default, so a download in `postinstall` would leave many installs without an engine. The pattern is esbuild's and
   biome's, and `@napi-rs/keyring` (through cli-base) already installs that way. A checkout never installs the engine
@@ -510,7 +510,7 @@ The send guard and the permissions run in `serve` with the client's environment.
 its `serve-relay` is `serve`'s side. On Windows the relay is off for now, so there the lock refuses as in §6. Nothing
 in `src/adapter/` or `engine/` knows about the relay. `session start`, `session end` and `setup` are marked
 `logsInOrOut`: cli-core never relays them (a relayed logout would end `serve`'s own connection and delete the keys
-under it) and refuses them under `WA_READ_ONLY` before they act. Run here, `session end` meets the device lock
+under it) and refuses them under `WCWA_READ_ONLY` before they act. Run here, `session end` meets the device lock
 `serve` holds (`device.in-use`) and says to stop `serve` first. A login or logout that a client of an older `wa` still
 relays to `serve` is refused by cli-core's `run()` with `permission_error`.
 

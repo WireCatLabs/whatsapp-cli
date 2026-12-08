@@ -10,8 +10,8 @@ if (!tarball || !engineTarball) throw new Error("Provide the packed npm tarball 
 const sandbox = mkdtempSync(join(tmpdir(), "wa-npm-install-"))
 const home = join(sandbox, "home")
 const prefix = join(sandbox, "prefix with spaces")
-const env = { ...process.env, HOME: home, USERPROFILE: home, WA_NO_UPDATE_CHECK: "1" }
-delete env.WA_ENGINE
+const env = { ...process.env, HOME: home, USERPROFILE: home, WCWA_NO_UPDATE_CHECK: "1" }
+delete env.WCWA_ENGINE
 execFileSync(
   "npm",
   [

@@ -17,6 +17,6 @@ const installed = (): string | undefined => {
   }
 }
 
-/** `WA_ENGINE`, else the engine package installed beside the CLI, else the binary `pnpm engine:build` writes. */
+/** `WCWA_ENGINE`, else the engine package installed beside the CLI, else the binary `pnpm engine:build` writes. */
 export const engineBinary = (env: NodeJS.ProcessEnv = process.env): string =>
-  env.WA_ENGINE || installed() || fileURLToPath(new URL(`../engine/bin/wa-engine${EXE}`, import.meta.url))
+  env.WCWA_ENGINE || installed() || fileURLToPath(new URL(`../engine/bin/wa-engine${EXE}`, import.meta.url))

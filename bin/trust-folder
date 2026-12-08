@@ -2,12 +2,12 @@
 # Marks folders as trusted in a Claude Code profile, as accepting its trust dialog once would. Without
 # it a new worktree's .claude/settings.json is partly ignored ("this workspace has not been trusted").
 #
-#   bin/trust-folder <folder>...        # profile: $WA_CLAUDE_PROFILE, else ~/.ccs/instances/my
+#   bin/trust-folder <folder>...        # profile: $WCWA_CLAUDE_PROFILE, else ~/.ccs/instances/my
 set -eu
 
-profile="${WA_CLAUDE_PROFILE:-$HOME/.ccs/instances/my}"
+profile="${WCWA_CLAUDE_PROFILE:-$HOME/.ccs/instances/my}"
 state="$profile/.claude.json"
-[ -f "$state" ] || { echo "no Claude profile at $profile — set WA_CLAUDE_PROFILE" >&2; exit 1; }
+[ -f "$state" ] || { echo "no Claude profile at $profile — set WCWA_CLAUDE_PROFILE" >&2; exit 1; }
 for folder in "$@"; do
   path=$(CDPATH='' cd -- "$folder" && pwd)
   next=$(mktemp "$profile/.claude.json.XXXXXX")

@@ -105,6 +105,6 @@ profile still downloads, backs up, tags and keeps tasks through `wa_read`.
 An agent can only tighten these settings with `config set`: run over MCP or in its own shell (where
 `AI_AGENT`, `CLAUDECODE` or `OPENCLAW_SHELL=exec` is set), it may only lower a level, and removing a permission accepts
 only `deny`. You loosen them in your own terminal, outside the agent. An agent that can edit configuration files
-directly or run unrestricted terminal commands may still be able to change them. Pin it to one profile with `WA_PROFILE_LOCK` ([profiles in linking](sessions.md#profiles)), and read
+directly or run unrestricted terminal commands may still be able to change them. Pin it to one profile with `WCWA_PROFILE_LOCK` ([profiles in linking](sessions.md#profiles)), and read
 [security](security.md) before giving that access. Every setting is in the
 [configuration reference](configuration-reference.md).

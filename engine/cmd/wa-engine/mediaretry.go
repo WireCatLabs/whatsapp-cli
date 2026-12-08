@@ -160,7 +160,7 @@ func downloadCause(err error) string {
 
 // refetchFailure answers a download from the phone's new path that failed: what the phone said when its result was an
 // error, else media.retry-failed, each with the cause and whether the phone gave the expired path back, so a live run
-// without WA_ENGINE_LOG still tells a dead path from a file that does not match.
+// without WCWA_ENGINE_LOG still tells a dead path from a file that does not match.
 func refetchFailure(result waMmsRetry.MediaRetryNotification_ResultType, samePath bool, cause string) *refusal {
 	failed := againFailed
 	if result != waMmsRetry.MediaRetryNotification_SUCCESS {
@@ -215,7 +215,7 @@ type refreshed struct {
 }
 
 // fetchAgain downloads a file WhatsApp no longer keeps once more, from the path the phone's new upload has, and
-// answers that path. A success is the one sign the retry ran, so it goes to WA_ENGINE_LOG, in fixed words; so does a
+// answers that path. A success is the one sign the retry ran, so it goes to WCWA_ENGINE_LOG, in fixed words; so does a
 // failure, with the first download's cause, the phone's result and whether its path is the dead one again.
 func (e *engine) fetchAgain(
 	req request, ref *waMediaRef, media whatsmeow.MediaType, file *os.File, first error,

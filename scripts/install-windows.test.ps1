@@ -4,12 +4,12 @@ $testRoot = Join-Path $env:RUNNER_TEMP 'wa ready install'
 $prefix = Join-Path $testRoot 'npm prefix'
 $secondPrefix = Join-Path $testRoot 'npm ignored scripts'
 $env:CI = 'true'
-$env:WA_CONFIG_DIR = Join-Path $testRoot 'config'
-$env:WA_STATE_DIR = Join-Path $testRoot 'state'
-$env:WA_CACHE_DIR = Join-Path $testRoot 'cache'
+$env:WCWA_CONFIG_DIR = Join-Path $testRoot 'config'
+$env:WCWA_STATE_DIR = Join-Path $testRoot 'state'
+$env:WCWA_CACHE_DIR = Join-Path $testRoot 'cache'
 $env:MESSAGING_STORE = Join-Path $testRoot 'messages.db'
-$env:WA_NO_UPDATE_CHECK = '1'
-Remove-Item Env:WA_ENGINE -ErrorAction SilentlyContinue
+$env:WCWA_NO_UPDATE_CHECK = '1'
+Remove-Item Env:WCWA_ENGINE -ErrorAction SilentlyContinue
 $node = (Get-Command node | Select-Object -First 1).Source
 $powershell = (Get-Command powershell.exe | Select-Object -First 1).Source
 $nodeDirectory = Split-Path $node -Parent
@@ -69,13 +69,13 @@ if ($LASTEXITCODE -ne 0) { throw 'Current shell cannot run bare wa after install
 
 # Windows' built-in PowerShell 5.1 must also complete npm installation despite stderr warnings.
 Remove-Item Env:npm_config_ignore_scripts
-$env:WA_TEST_INSTALLER = $installer
-$env:WA_TEST_TARBALL = $Tarball
-$env:WA_TEST_PREFIX = Join-Path $testRoot 'npm Windows PowerShell 51'
+$env:WCWA_TEST_INSTALLER = $installer
+$env:WCWA_TEST_TARBALL = $Tarball
+$env:WCWA_TEST_PREFIX = Join-Path $testRoot 'npm Windows PowerShell 51'
 $agentDirectory = if ($env:HOME) { $env:HOME } else { $env:USERPROFILE }
 $claudeSkill = Join-Path $agentDirectory '.claude/skills/whatsapp-cli/SKILL.md'
 $claudeTime = (Get-Item $claudeSkill).LastWriteTimeUtc
-$code = '& $env:WA_TEST_INSTALLER -Prefix $env:WA_TEST_PREFIX -PackageSpec $env:WA_TEST_TARBALL -Agent codex -Json'
+$code = '& $env:WCWA_TEST_INSTALLER -Prefix $env:WCWA_TEST_PREFIX -PackageSpec $env:WCWA_TEST_TARBALL -Agent codex -Json'
 $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($code))
 $native = & $powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $encoded
 if ($LASTEXITCODE -ne 0) { throw 'PowerShell 5.1 installation failed.' }

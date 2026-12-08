@@ -78,7 +78,7 @@ const definition: ProgramDefinition = {
       { command: "messages sync <chat> --last 100", does: "bring a chat's history into the local store" },
       { command: "mcp serve --permission …", does: "your account in any agent, with messages.send=deny" },
       { command: "bot messages send <chat>", does: "your business number, through Meta's official Cloud API" },
-      { command: "WA_READ_ONLY=1 wa …", does: "a run that can read and sync but never send, edit or delete" },
+      { command: "WCWA_READ_ONLY=1 wa …", does: "a run that can read and sync but never send, edit or delete" },
     ],
   },
   configure: (program) => {

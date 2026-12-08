@@ -26,7 +26,7 @@ subject is the network calls `onTestFinished(allowNetwork())`; none does today. 
 not the network.
 
 `src/testing/sandbox.ts` runs next with `wa`'s own part: config, state and cache paths and the shared message
-store inside that folder, and `WA_ENGINE`, `WA_PROFILE_LOCK` and the model variables cleared. **A new `WA_` variable
+store inside that folder, and `WCWA_ENGINE`, `WCWA_PROFILE_LOCK` and the model variables cleared. **A new `WCWA_` variable
 that can point at something real goes there.**
 
 WhatsApp is never contacted. Tests hand the adapter `fakeEngine(seed)` (`src/testing/fake-engine.ts`): the engine in

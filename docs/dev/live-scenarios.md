@@ -80,7 +80,7 @@ also say the phone answered the LID chat under another id, such as its phone num
 
 | Id | What | Commands | Puts back |
 |---|---|---|---|
-| H1 | one 50-message page comes as one `ON_DEMAND` notification or several, and the notification names the request by its id | with `WA_ENGINE_LOG` set to a file kept like `private.db`, `messages sync <Own> --limit 50 --no-catch-up` on an Own chat with more than 50 older messages on the phone; count the log's `on-demand history` lines for the one page, note each line's match and its two yes/no values (script: `bin/live-older-history`) | nothing: the store keeps the page; the log file is deleted after |
+| H1 | one 50-message page comes as one `ON_DEMAND` notification or several, and the notification names the request by its id | with `WCWA_ENGINE_LOG` set to a file kept like `private.db`, `messages sync <Own> --limit 50 --no-catch-up` on an Own chat with more than 50 older messages on the phone; count the log's `on-demand history` lines for the one page, note each line's match and its two yes/no values (script: `bin/live-older-history`) | nothing: the store keeps the page; the log file is deleted after |
 
 ## Scripts the owner runs
 
@@ -125,7 +125,7 @@ you to send both words from the phone's Message yourself chat. Both modes use th
    and profiles for the same account. Verify receiver `serve` and its engine by the device lock and process
    arguments; stop nothing if they cannot be restored the same way. For a persistent systemd user service,
    verify its MainPID and use the same service to stop and start. An implicit profile must be set by the unit's
-   `WA_PROFILE`, with the main checkout's `WA_CONFIG_DIR` and `WA_STATE_DIR`; quoted or escaped environment
+   `WCWA_PROFILE`, with the main checkout's `WCWA_CONFIG_DIR` and `WCWA_STATE_DIR`; quoted or escaped environment
    values are refused. Transient services are refused because they may disappear when stopped.
 2. Check that fresh marker and control words are absent using offline search and the selected chat's newest
    50 messages. Every read names the receiver profile and selected chat: sender rows in the shared store cannot
@@ -156,13 +156,13 @@ device. It reads the own chat's id from `session list` (it must be in LID form) 
 answer ids; `polls vote` for `yes`; `polls show` again after 10 s; `messages delete --for-everyone`. It prints the
 votes per answer and whether the owner's vote is the chosen one, from the vote's answer and from the store.
 
-**`live-older-history`** restarts `serve`, because the engine reads `WA_ENGINE_LOG` only when it starts. It finds
+**`live-older-history`** restarts `serve`, because the engine reads `WCWA_ENGINE_LOG` only when it starts. It finds
 and checks `serve` as `live-oneshot-drop` does (the helpers are shared in `bin/lib/live.sh`), and stops nothing when
-`serve` already runs with `WA_ENGINE_LOG` set. Then:
+`serve` already runs with `WCWA_ENGINE_LOG` set. Then:
 
 1. It creates the log file beside the device keys (the folder of `doctor`'s device path), mode 600, under a fresh
    run number.
-2. After the owner's Enter it stops `serve` by its PID and starts it again the same way, with `WA_ENGINE_LOG` set
+2. After the owner's Enter it stops `serve` by its PID and starts it again the same way, with `WCWA_ENGINE_LOG` set
    to that file, and waits until `serve` holds the lock.
 3. After a second Enter, `messages sync <Own> --limit 50 --no-catch-up` goes through `serve`: one page, which the
    engine asks the phone for with a peer message from this device to the own phone. It prints the exit code and
@@ -288,7 +288,7 @@ failure in `batch.failures`, so it reads the failure's registered reason (WC-OUT
 |---|---|---|
 | none, a file saved, the engine's log gained a `media.reuploaded` line | yes | saved from the phone's new upload |
 | none, a file saved, no new `media.reuploaded` line | no | WhatsApp still kept the file |
-| none, a file saved, `serve` runs without `WA_ENGINE_LOG` | unknown | saved; nothing tells the two apart |
+| none, a file saved, `serve` runs without `WCWA_ENGINE_LOG` | unknown | saved; nothing tells the two apart |
 | `media.phone-timeout` | yes | the phone did not answer within 20 s |
 | `media.not-on-phone` | yes | the phone no longer has it either; a path it gave anyway did not download |
 | `media.phone-cannot-decrypt` | yes | the phone could not read the request; a path it gave anyway did not download |
@@ -298,17 +298,17 @@ failure in `batch.failures`, so it reads the failure's registered reason (WC-OUT
 When the phone gave a path and the download from it failed, the message ends with why, in fixed words: the HTTP
 status WhatsApp answered (`WhatsApp answered HTTP 404`), a checksum or key that did not match, a file too short, a
 network error or the time running out, and whether the phone gave the expired path back. The script prints it as
-"the engine said". With `WA_ENGINE_LOG` set, the engine also logs a `media.refetch-failed` line with the first
+"the engine said". With `WCWA_ENGINE_LOG` set, the engine also logs a `media.refetch-failed` line with the first
 download's cause and the phone's result.
 | `engine.stopped` | unknown | the engine stopped, while it waited or before |
 | none, exit 6, `not_found` | no | no verdict: the message has no file to download |
 | none, `validation_error` | no | no verdict: the store holds no keys for that file |
 
 The `media.reuploaded` line is the engine's only sign that a saved file came from the phone's new upload: cli-core's
-download answer has no field for it. The script reads `WA_ENGINE_LOG` from the running engine and counts those lines
+download answer has no field for it. The script reads `WCWA_ENGINE_LOG` from the running engine and counts those lines
 before and after the download, never the log's other lines. After a download the phone's new upload served, it
 downloads the file once more and prints whether that asked the phone again: it must not, since the store keeps the new
-path. To see it, start `serve` with `WA_ENGINE_LOG` set to a
+path. To see it, start `serve` with `WCWA_ENGINE_LOG` set to a
 file kept like `private.db`.
 
 **`live-forward-card`** needs `serve` running, which stores what the phone sends. It notes the newest place and
