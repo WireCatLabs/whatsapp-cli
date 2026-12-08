@@ -6,3 +6,7 @@
   `WA_*` names do nothing. Rename them in your shell profile, scripts, cron jobs and systemd units. Schedules saved
   before keep running. If you installed the background service with `server install`, run it again, and restart a
   running `serve` or `mcp serve`.
+- **The terminal checks the profile's permission levels before every command, as MCP does** (cli-core 3.19.0). `deny`
+  on a command's key, and `readonly` on a change in WhatsApp, now stop the command in a terminal too, and the `store.*`
+  keys bind the terminal. Over MCP, `messages download` without `output_dir` saves to `~/Downloads` and answers with
+  absolute paths, and `mcp serve --http` refuses to start beside a running `serve`, naming `server stop`.

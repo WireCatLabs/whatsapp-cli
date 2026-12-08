@@ -3904,7 +3904,7 @@
       ],
       "summary": "print new messages as they arrive and keep them, until Ctrl-C",
       "effects": {
-        "remote": "write",
+        "remote": "read",
         "local": "write"
       },
       "permission": "bot.messages"
@@ -5642,7 +5642,7 @@
     "storeReset": null,
     "storage": {
       "app": "whatsapp-cli",
-      "env": "WA"
+      "env": "WCWA"
     },
     "settings": null,
     "accountRemove": {
