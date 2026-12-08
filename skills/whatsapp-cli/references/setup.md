@@ -45,7 +45,10 @@ An agent that cannot run commands (a chat app such as Claude Desktop, a remote a
 `wa personal mcp serve`. When you can run commands, use the commands instead of MCP.
 
 - MCP uses `wa_tools_search`, then `wa_read` or `wa_write` with `{command, arguments}`, the CLI path such as
-  `messages list`. There are no forms and no confirmation form; the profile's `permissions` decide which commands it
+  `messages list`. `wa_write` is only for a change on WhatsApp (send, edit, delete, react, mark read). What changes
+  only this computer runs through `wa_read`: `messages download`, `attachments download`, `store backup`, exports,
+  tags, tasks, saved searches and contact notes, under a `readonly` profile too; `wa_write` refuses them and names
+  `wa_read`. There are no forms and no confirmation form; the profile's `permissions` decide which commands it
   offers, the same as on the command line, and `ask` permits the requested MCP write.
 - **An agent never deletes for everyone**, at any level: `messages delete` through MCP is for the owner only (`wa`
   asks WhatsApp to take the messages from the owner's devices; not yet checked on a phone) and has no

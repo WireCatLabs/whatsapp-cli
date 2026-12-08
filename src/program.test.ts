@@ -2,7 +2,9 @@ import { mkdtempSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { captureStreams } from "@wirecat/cli-base"
-import { checkGuide } from "@wirecat/cli-core"
+import { describeProgram } from "@wirecat/cli-base/commands"
+import { checkGuide, readsOverMcpAt, staysLocalAt } from "@wirecat/cli-core"
+import { toolsFromCommands } from "@wirecat/cli-core/mcp"
 import { contractSeed, mcpOverStdio, ownCatalogue } from "@wirecat/cli-core/testing"
 import { afterAll, describe, expect, it, vi } from "vitest"
 import { EngineError, type WhatsAppEngine } from "./engine/contract.js"
@@ -434,5 +436,65 @@ describe("community comment reads", () => {
     const discovery = await wa(["commands", "messages", "send", "--json"])
     expect(discovery.code, discovery.stderr).toBe(0)
     expect(discovery.stdout).not.toContain("--comment-to")
+  })
+})
+
+describe("readonly stops only a change on WhatsApp, the same in the terminal and over MCP", () => {
+  it("runs a local tag through wa_read and refuses a send through wa_write", async () => {
+    const controller = new AbortController()
+    await wa(["readonly", "watch", "--jsonl", "--events"], pushedThenStopped(controller), controller.signal)
+    for (const key of ["messages", "tags"])
+      expect((await wa(["readonly", "config", "set", `permissions.${key}`, "readonly"])).code).toBe(0)
+    const engines: FakeEngine[] = []
+    const engine = () => {
+      const one = fakeEngine(seed)
+      engines.push(one)
+      return one
+    }
+
+    const tagged = await wa(["readonly", "tags", "add", "typed", "--chat", seed.dialog, "--json"], engine)
+    expect(tagged.code, tagged.stderr).toBe(0)
+    const sent = await wa(["readonly", "messages", "send", seed.dialog, "hi", "--json"], engine)
+    expect(sent.code).toBe(5)
+
+    const mcp = await mcpOverStdio((streams) =>
+      run(["readonly", "mcp", "serve"], { streams: captureStreams(), tty: false, ...streams, engine }),
+    )
+    try {
+      const read = await mcp.call("wa_read", { command: "tags add", arguments: { tag: ["agent"], chat: seed.dialog } })
+      expect(read.isError, JSON.stringify(read.body)).toBe(false)
+      const write = await mcp.call("wa_write", { command: "tags add", arguments: { tag: ["x"], chat: seed.dialog } })
+      expect(JSON.stringify(write.body)).toContain("wa_read")
+      const send = await mcp.call("wa_write", {
+        command: "messages send",
+        arguments: { chat: seed.dialog, text: "hi" },
+      })
+      expect(send.isError).toBe(true)
+      expect(JSON.stringify(send.body)).toContain("permission_error")
+    } finally {
+      expect(await mcp.close()).toBe(0)
+    }
+    expect(engines.flatMap((one) => one.sent)).toEqual([])
+    const listed = await wa(["readonly", "tags", "list", "--json"])
+    expect(listed.stdout).toContain("typed")
+    expect(listed.stdout).toContain("agent")
+  })
+
+  it("offers downloads, backups, tags and tasks as reads where they are readonly, and keeps a send a write", () => {
+    const root = createProgram()
+    const tools = toolsFromCommands(describeProgram(root), {
+      includeUnavailable: true,
+      levels: { messages: "readonly", attachments: "readonly", store: "readonly", tags: "readonly", tasks: "readonly" },
+      fetchOnly: readsOverMcpAt(root),
+      fetches: staysLocalAt(root),
+    })
+    const tool = (command: string) => tools.find((one) => one.command === command)
+    for (const command of ["messages download", "attachments download", "store backup", "tags add", "tasks add"]) {
+      expect([command, tool(command)?.writes]).toEqual([command, false])
+      expect([command, tool(command)?.availability?.()]).toMatchObject([command, { available: true }])
+    }
+    expect(tool("messages send")?.writes).toBe(true)
+    expect(tool("messages send")?.availability?.()).toMatchObject({ available: false })
+    expect(tool("store clear")?.writes).toBe(true)
   })
 })

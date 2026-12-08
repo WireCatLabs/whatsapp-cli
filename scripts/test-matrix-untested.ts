@@ -127,6 +127,13 @@ export const UNTESTED: Untested[] = [
     command,
     reason: `shared cli-core command mounted unchanged, over the store; tested in cli-core (${tests})`,
   })),
+  // src/program.test.ts tags a chat under readonly, so the wildcard above no longer covers these options.
+  ...["--contact", "--message", "--task"].map((option) => ({
+    command: "tags add",
+    option,
+    reason:
+      "shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts)",
+  })),
   {
     command: "server *",
     reason:

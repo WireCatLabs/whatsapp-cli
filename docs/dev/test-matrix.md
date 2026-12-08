@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**289 ✅ · 879 ⛔ · 0 ❌** — 384 commands, 784 options.
+**292 ✅ · 876 ⛔ · 0 ❌** — 384 commands, 784 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -456,8 +456,8 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `tags rebuild` | `--limit` | ⛔ | how many stored chats to tag, and a preview from the store; cli-core's shared command, tested in cli-core (src/cli/messenger/tags.test.ts); src/groups.test.ts drives --sync-first, the option that reaches the engine |
 | `tags rebuild` | `--sync-first` | ✅ |  |
 | `tags rebuild` | `--dry-run` | ⛔ | how many stored chats to tag, and a preview from the store; cli-core's shared command, tested in cli-core (src/cli/messenger/tags.test.ts); src/groups.test.ts drives --sync-first, the option that reaches the engine |
-| `tags add` |  | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
-| `tags add` | `--chat` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
+| `tags add` |  | ✅ |  |
+| `tags add` | `--chat` | ✅ |  |
 | `tags add` | `--contact` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
 | `tags add` | `--message` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
 | `tags add` | `--task` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
@@ -467,7 +467,7 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `tags remove` | `--message` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
 | `tags remove` | `--task` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
 | `tags remove` | `--claim` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
-| `tags list` |  | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/tags.test.ts) |
+| `tags list` |  | ✅ |  |
 | `mentions list` |  | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/mentions.test.ts) |
 | `mentions list` | `--limit` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/mentions.test.ts) |
 | `mentions list` | `--page` | ⛔ | shared cli-core command mounted unchanged, over the store; tested in cli-core (src/cli/messenger/mentions.test.ts) |

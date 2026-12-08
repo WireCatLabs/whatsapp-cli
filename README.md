@@ -253,7 +253,7 @@ wa skill show                     # the complete instructions, without installin
 ```
 
 **The MCP server.** The profile's `permissions` decide which tools it offers. `readonly` stops the agent from
-changing anything; at `ask` the server shows no form, so set up approval in your agent app.
+changing anything on WhatsApp, while downloads, exports, tags and tasks still run on this computer; at `ask` the server shows no form, so set up approval in your agent app.
 
 ```sh
 claude mcp add wa -- wa personal mcp serve  # Claude Code, by hand
