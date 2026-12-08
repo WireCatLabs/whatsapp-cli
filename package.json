@@ -65,8 +65,8 @@
     "engine:packages": "node scripts/engine-packages.mjs build"
   },
   "dependencies": {
-    "@wirecat/cli-base": "3.2.5",
-    "@wirecat/cli-core": "3.12.0",
+    "@wirecat/cli-base": "3.3.1",
+    "@wirecat/cli-core": "3.17.1",
     "commander": "15.0.0",
     "valibot": "1.5.0"
   },
