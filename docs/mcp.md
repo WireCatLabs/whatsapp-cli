@@ -171,7 +171,8 @@ The MCP server follows the same rule as every other `wa` command:
 > Or start the server with `--permission messages.send=readonly` to stop sending for that process only.
 
 The profile's `permissions` decide the access ([permissions](permissions.md)). `deny` blocks a command, `readonly`
-allows reads only, and `ask` or `allow` allow the write the agent asked for. The server shows no confirmation forms:
+allows reads and what changes only this computer (downloads, backups, exports, tags, tasks) but no change on
+WhatsApp, and `ask` or `allow` allow the write the agent asked for. The server shows no confirmation forms:
 set up approval in your agent app. In the terminal, a command at `ask` still needs your confirmation. With JSON or
 `--no-input` there is no question, so the write is refused unless you add `--yes`.
 
@@ -192,8 +193,8 @@ narrows a level for this server process only; one that would loosen the profile 
 | Tool | What it does |
 |---|---|
 | `wa_tools_search` | Find a command, its arguments and its effects |
-| `wa_read` | Run a read command that search offered |
-| `wa_write` | Run a write command that search offered |
+| `wa_read` | Run a command that changes nothing on WhatsApp: reads, and what changes only this computer |
+| `wa_write` | Run a command that changes something on WhatsApp |
 
 Both run tools take `{command, arguments}`. Use the command path that search returned; the arguments are the
 command's own arguments and options in snake_case (`search messages` takes `query`, `polls create` takes `question`):
@@ -201,6 +202,11 @@ command's own arguments and options in snake_case (`search messages` takes `quer
 ```json
 {"command":"messages list","arguments":{"chat":"120363000000000001@g.us","limit":20}}
 ```
+
+What changes only this computer runs through `wa_read`: `messages download`, `attachments download`, `store backup`,
+exports, tags, tasks, saved searches, contact notes and the conversation index. So it works where the profile is
+`readonly` and the client offers only `wa_read`. `wa_write` refuses these commands and names `wa_read`. Commands that
+delete or replace your local data (`store reset|clear|import|restore`) stay on `wa_write`.
 
 Search lists every command. One the profile does not allow comes with `available: false`, the reason and the
 permission key that blocks it; one it allows has `available: true`. Its arguments stay visible, and a run checks the

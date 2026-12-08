@@ -43,7 +43,8 @@ ChatGPT / Claude ──internet──▶ Tailscale Funnel ──▶ wa personal 
 
 - **Whoever logs in reads your WhatsApp.** The login needs the access code from your terminal. Never put a tunnel in
   front of `wa personal mcp serve` without `--http`: that mode has no login at all.
-- **Profile permissions decide what the app may change.** `deny` and `readonly` block writes; `ask` and `allow` let
+- **Profile permissions decide what the app may change.** `deny` blocks the action, `readonly` blocks changes on
+  WhatsApp but lets downloads, tags and tasks run on this computer; `ask` and `allow` let
   a requested MCP write go through without a form on the server. The app's own approval is separate and depends on
   its settings. The recipient list and the hourly limit still apply
   ([what an agent may do](mcp.md#what-an-agent-may-do), [permissions](permissions.md)).
@@ -256,7 +257,7 @@ Those apps must log in again with a new code. This does not unlink the device fr
   its tools. It does not check the link to WhatsApp or the tunnel; `wa personal doctor` reads the device's state.
 - **Reading works, writing fails:** the HTTP server does not go through `serve`, so a write is refused while `serve`
   runs; the error names it. Otherwise
-  check the profile's permissions and any `--permission` overrides: `deny` and `readonly` block writes whatever the
-  app approves.
+  check the profile's permissions and any `--permission` overrides: `deny` and `readonly` block changes on WhatsApp
+  whatever the app approves.
 - **You need a record of the calls:** `wa personal runs list` shows them. Every call is kept by default;
   `"record": false` keeps failed calls only, `--no-record` nothing ([diagnostics](diagnostics.md)).

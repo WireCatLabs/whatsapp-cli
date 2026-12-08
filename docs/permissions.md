@@ -24,7 +24,7 @@ Start with reading, and allow changes only when you need them.
 | Level | What happens |
 |---|---|
 | `deny` | The action is refused, including reading. |
-| `readonly` | Reading works; changes are refused. |
+| `readonly` | Reading works, and so does what changes only this computer (downloads, backups, exports, tags, tasks, saved searches). Changes on WhatsApp are refused. |
 | `ask` | A change asks first in the terminal. Over MCP it runs without asking. |
 | `allow` | The action can run without another question. |
 
@@ -96,7 +96,8 @@ Add `--permission messages.send=readonly` to the server's start command to stop 
 settings stay the same. `--permission` only narrows: one that would loosen the profile — `readonly` to `allow`, a
 `deny` to anything — stops the server at startup with `validation_error` naming the key. To let an agent do more,
 set the level in the profile itself. Over MCP, a change set to `ask` runs without asking you: nobody is at a terminal
-to answer, and the server shows no form. Only the agent app may still ask, if you leave its write tool unapproved there. Use `deny` or `readonly` to refuse changes.
+to answer, and the server shows no form. Only the agent app may still ask, if you leave its write tool unapproved there. Use `readonly` to refuse changes on WhatsApp, or `deny` to refuse the action entirely. Over MCP a `readonly`
+profile still downloads, backs up, tags and keeps tasks through `wa_read`.
 [The MCP server](mcp.md) and [the browser setup](remote.md) explain the full connection.
 
 ## Limits and detailed rules
