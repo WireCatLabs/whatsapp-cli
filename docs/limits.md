@@ -46,7 +46,7 @@ Change the pace in the config file, or for one shell with an environment variabl
 ```
 
 ```sh
-WA_REQUESTS_PER_MINUTE=30 wa personal messages send 100000000000001@lid "on my way"
+WCWA_REQUESTS_PER_MINUTE=30 wa personal messages send 100000000000001@lid "on my way"
 ```
 
 `0` turns the pace off. Do that only for a profile you can afford to have limited.

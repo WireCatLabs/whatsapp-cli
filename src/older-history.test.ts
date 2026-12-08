@@ -277,8 +277,8 @@ describe("messages sync --background", () => {
     const { job } = JSON.parse(started.stdout).item
     expect(spawned).toHaveLength(1)
     const [child] = spawned
-    expect(child?.env.WA_PROFILE).toBe("bgsync")
-    expect(child?.env.WA_BACKFILL_JOB).toBe(job)
+    expect(child?.env.WCWA_PROFILE).toBe("bgsync")
+    expect(child?.env.WCWA_BACKFILL_JOB).toBe(job)
 
     const engine = fakeEngine(own, { phone: onPhone })
     const ran = await wa(child?.argv ?? [], () => engine, undefined, { env: child?.env ?? {} })
@@ -317,7 +317,7 @@ describe("messages sync --background", () => {
       expect(started.code, started.stderr).toBe(0)
       const { job } = JSON.parse(started.stdout).item
 
-      const lock = join(process.env.WA_STATE_DIR ?? "", "serve", "bgserved.lock")
+      const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", "bgserved.lock")
       const controller = new AbortController()
       const served = fakeEngine(own, { phone: onPhone })
       const serving = wa(["bgserved", "serve", "--json"], () => served, controller.signal)
@@ -363,7 +363,7 @@ describe("store gaps repair --background", () => {
 
   it("plans the gap from the store without connecting, and hands the job its bounds and the plan's fingerprint", async () => {
     const { job, child } = await backgrounded("bgplan", 8)
-    expect(child?.env).toMatchObject({ WA_PROFILE: "bgplan", WA_BACKFILL_JOB: job })
+    expect(child?.env).toMatchObject({ WCWA_PROFILE: "bgplan", WCWA_BACKFILL_JOB: job })
     const argv = child?.argv ?? []
     const value = (option: string) => argv[argv.indexOf(option) + 1]
     expect(argv.slice(0, 4)).toEqual(["store", "gaps", "repair", seed.busy])

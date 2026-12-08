@@ -256,7 +256,7 @@ describe("wa messages send", () => {
     for (const profile of ["served-a", "served-b"])
       expect((await wa([profile, "config", "set", "limit", "40"])).code).toBe(0)
 
-    const { WA_PROFILE: _, ...env } = process.env
+    const { WCWA_PROFILE: _, ...env } = process.env
     const streams = captureStreams()
     expect(await run(["mcp", "serve"], { streams, tty: false, env })).toBe(2)
     expect(JSON.parse(streams.stderr.join("")).error).toMatchObject({

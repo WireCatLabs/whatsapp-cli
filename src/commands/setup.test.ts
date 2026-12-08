@@ -43,9 +43,9 @@ beforeEach(() => {
   env = {
     ...process.env,
     CI: "",
-    WA_CONFIG_DIR: join(root, "config"),
-    WA_STATE_DIR: join(root, "state"),
-    WA_CACHE_DIR: join(root, "cache"),
+    WCWA_CONFIG_DIR: join(root, "config"),
+    WCWA_STATE_DIR: join(root, "state"),
+    WCWA_CACHE_DIR: join(root, "cache"),
     MESSAGING_STORE: join(root, "messages.db"),
     WIRECAT_STATE_DIR: join(root, "wirecat"),
   }
@@ -98,7 +98,7 @@ const unlinked = (): FakeEngine => fakeEngine(seed, { linked: false })
 
 describe("wa setup", () => {
   it("**needs a profile name on a new computer**, and says which command to run", async () => {
-    const { WA_PROFILE: _, ...unnamed } = env
+    const { WCWA_PROFILE: _, ...unnamed } = env
     const result = await execute(["setup", "--json"], { env: unnamed })
     expect(result.code).toBe(2)
     expect(JSON.parse(result.stderr).error.message).toContain("wa personal setup")
@@ -232,9 +232,9 @@ describe("wa setup", () => {
     expect(result.requests).toEqual([])
   })
 
-  it("refuses under WA_READ_ONLY before starting the engine, also with a linked device", async () => {
+  it("refuses under WCWA_READ_ONLY before starting the engine, also with a linked device", async () => {
     linkedDevice()
-    const result = await execute(["setup", "--agent", "claude", "--json"], { env: { ...env, WA_READ_ONLY: "1" } })
+    const result = await execute(["setup", "--agent", "claude", "--json"], { env: { ...env, WCWA_READ_ONLY: "1" } })
     expect(result.code).toBe(5)
     expect(JSON.parse(result.stderr).error.message).toContain("cannot log in or out")
     expect(result.requests).toEqual([])
@@ -270,9 +270,9 @@ describe("wa setup", () => {
 
   it.each(["account.show", "chats.list"])("respects a denied %s permission before connecting", async (permission) => {
     linkedDevice()
-    mkdirSync(env.WA_CONFIG_DIR ?? "", { recursive: true })
+    mkdirSync(env.WCWA_CONFIG_DIR ?? "", { recursive: true })
     writeFileSync(
-      join(env.WA_CONFIG_DIR ?? "", "config.json"),
+      join(env.WCWA_CONFIG_DIR ?? "", "config.json"),
       JSON.stringify({ profiles: {}, defaults: { permissions: { [permission]: "deny" } } }),
     )
     const result = await execute(["setup", "--agent", "none", "--json"])

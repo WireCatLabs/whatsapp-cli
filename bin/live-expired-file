@@ -8,7 +8,7 @@
 # The message is one in the own chat: the id given, or else the oldest stored photo there (the oldest file, when
 # there is no photo). The download goes through the running `serve` into a throwaway folder, removed at the end. It
 # prints exit codes, error codes and reasons, sizes, ages and yes/no only: no message text, no id, no file name, no
-# content. A saved file shows whether the phone uploaded it again only when serve runs with WA_ENGINE_LOG set.
+# content. A saved file shows whether the phone uploaded it again only when serve runs with WCWA_ENGINE_LOG set.
 # shellcheck disable=SC2016 # json takes JavaScript, whose ${} is its own
 set -eu
 
@@ -68,7 +68,7 @@ confirm "Step 1 downloads the file."
 engine_pid=$(lock_of "$profile" | cut -d'|' -f2)
 log=""
 if [ -r "/proc/$engine_pid/environ" ]; then
-  log=$(tr '\0' '\n' <"/proc/$engine_pid/environ" | sed -n 's/^WA_ENGINE_LOG=//p')
+  log=$(tr '\0' '\n' <"/proc/$engine_pid/environ" | sed -n 's/^WCWA_ENGINE_LOG=//p')
 fi
 reuploads() {
   [ -n "$log" ] && [ -r "$log" ] || return 0
@@ -103,8 +103,8 @@ retry=yes
 if [ "$saved" != 0 ]; then
   if [ -z "$log" ]; then
     retry=unknown
-    outcome="saved. serve runs without WA_ENGINE_LOG, so this does not show whether WhatsApp still kept the file or
-the phone uploaded it again; start serve with WA_ENGINE_LOG set to a file to tell"
+    outcome="saved. serve runs without WCWA_ENGINE_LOG, so this does not show whether WhatsApp still kept the file or
+the phone uploaded it again; start serve with WCWA_ENGINE_LOG set to a file to tell"
   elif [ "${after:-0}" -gt "${before:-0}" ]; then
     outcome="saved from the phone's new upload"
   else

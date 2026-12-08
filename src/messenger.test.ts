@@ -124,13 +124,13 @@ describe("wa doctor", () => {
   }
 
   it("says the engine is missing and how to get it, for a checkout and for an install", async () => {
-    const env = { WA_ENGINE: `${process.env.TMPDIR}/no-such-engine` }
+    const env = { WCWA_ENGINE: `${process.env.TMPDIR}/no-such-engine` }
     expect((await doctor("noengine", env)).engine).toMatchObject({
       found: false,
       hint: expect.stringContaining("pnpm engine:build"),
     })
     const installed = await doctor("noengine", env, "/home/a/.npm-global/lib/node_modules/@wirecat/whatsapp-cli/x.js")
-    expect(installed.engine.hint).toContain("WA_ENGINE")
+    expect(installed.engine.hint).toContain("WCWA_ENGINE")
   })
 
   it("finds the engine, checks the device keys' modes without opening them, and names the lock's holder", async () => {
@@ -141,7 +141,7 @@ describe("wa doctor", () => {
     writeFileSync(store, "not a database", { mode: 0o644 })
     writeFileSync(`${store}.lock`, `serve (pid ${process.pid})\n`)
 
-    const report = await doctor("checked", { WA_ENGINE: binary })
+    const report = await doctor("checked", { WCWA_ENGINE: binary })
     expect(report.engine).toMatchObject({ found: true })
     expect(report.device.exists).toBe(true)
     if (process.platform === "win32") {
@@ -342,7 +342,7 @@ describe("serve and the commands it runs for others", () => {
     "keeps its engine open while a relayed command runs, and closes it when serve stops",
     async () => {
       const profile = "relaying"
-      const lock = join(process.env.WA_STATE_DIR ?? "", "serve", `${profile}.lock`)
+      const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", `${profile}.lock`)
       const controller = new AbortController()
       const opened: FakeEngine[] = []
       const serving = wa([profile, "serve", "--json"], {
@@ -372,7 +372,7 @@ describe("serve and the commands it runs for others", () => {
 
   it("stops with the reason when WhatsApp hands the login to another connection", async () => {
     const profile = "replaced"
-    const lock = join(process.env.WA_STATE_DIR ?? "", "serve", `${profile}.lock`)
+    const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", `${profile}.lock`)
     let engine: FakeEngine | undefined
     const serving = wa([profile, "serve", "--json"], {
       engine: () => {
@@ -391,7 +391,7 @@ describe("serve and the commands it runs for others", () => {
 
   it("rides out a dropped connection and keeps saving what arrives after it", async () => {
     const profile = "dropped"
-    const lock = join(process.env.WA_STATE_DIR ?? "", "serve", `${profile}.lock`)
+    const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", `${profile}.lock`)
     const controller = new AbortController()
     let engine: FakeEngine | undefined
     let kept = 0
@@ -425,7 +425,7 @@ describe("serve and the commands it runs for others", () => {
     ["banned", 5, "account.banned"],
   ] as const)("stops on %s with exit %i, which its unit does not restart on", async (state, code, reason) => {
     const profile = `ended-${state}`
-    const lock = join(process.env.WA_STATE_DIR ?? "", "serve", `${profile}.lock`)
+    const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", `${profile}.lock`)
     let engine: FakeEngine | undefined
     const serving = wa([profile, "serve", "--json"], {
       engine: () => {
@@ -447,7 +447,7 @@ describe("serve and the commands it runs for others", () => {
   it("stops when the engine dies, with an exit its unit restarts on", async () => {
     const profile = "engine-died"
     linked(profile)
-    const lock = join(process.env.WA_STATE_DIR ?? "", "serve", `${profile}.lock`)
+    const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", `${profile}.lock`)
     const result = await wa([profile, "serve", "--json"], stub("dies"))
     expect(result.code, result.stdout).toBe(12)
     expect(result.stderr).toContain("engine.stopped")
@@ -542,7 +542,7 @@ const arrived = (id: string) =>
 
 describe("which profiles are signed in", () => {
   it("counts a profile signed in only when its linked device's store is on this computer", () => {
-    const env = { WA_STATE_DIR: mkdtempSync(join(tmpdir(), "wa-state-")) }
+    const env = { WCWA_STATE_DIR: mkdtempSync(join(tmpdir(), "wa-state-")) }
     mkdirSync(dirname(privateStore("personal", env)), { recursive: true })
     writeFileSync(privateStore("personal", env), "")
     expect(WHATSAPP.profileState?.("personal", env)).toBe("signed-in")

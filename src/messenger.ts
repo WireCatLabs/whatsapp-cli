@@ -96,11 +96,11 @@ export const openEngine = async (
 const historyDaysOf = (settings: { historyLimits?: { dialogDays: number; groupDays: number } }): number =>
   Math.max(settings.historyLimits?.dialogDays ?? 1095, settings.historyLimits?.groupDays ?? 365)
 
-// whatsmeow's warnings always reach cli-core's provider log, which doctor counts; WA_ENGINE_LOG only moves them.
+// whatsmeow's warnings always reach cli-core's provider log, which doctor counts; WCWA_ENGINE_LOG only moves them.
 const withProviderLog = (env: NodeJS.ProcessEnv, profile: string): NodeJS.ProcessEnv => {
-  if (env.WA_ENGINE_LOG) return env
+  if (env.WCWA_ENGINE_LOG) return env
   try {
-    return { ...env, WA_ENGINE_LOG: openProviderLog(providerLogPathFor(WA, profile, env)) }
+    return { ...env, WCWA_ENGINE_LOG: openProviderLog(providerLogPathFor(WA, profile, env)) }
   } catch {
     return env
   }

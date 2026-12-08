@@ -5,7 +5,7 @@ profile is a name for one linked device of `wa` on this computer: one WhatsApp a
 own settings.
 
 `wa` never picks one for you: a command that uses an account names its profile as the first word
-(`wa personal chats list`) or through `WA_PROFILE`, every time, even with only one account.
+(`wa personal chats list`) or through `WCWA_PROFILE`, every time, even with only one account.
 
 ## What profiles let you do
 
@@ -13,7 +13,7 @@ own settings.
 |---|---|
 | Use two WhatsApp accounts on one computer | Link once per profile: `wa work session start` |
 | Give your agent fewer rights than you have | A profile with its own [permissions](permissions.md) |
-| Keep an agent on that one profile | `WA_PROFILE_LOCK` ([profiles in linking](sessions.md#profiles)) |
+| Keep an agent on that one profile | `WCWA_PROFILE_LOCK` ([profiles in linking](sessions.md#profiles)) |
 | See every profile on this computer | `wa session list` |
 
 ## Choose a profile

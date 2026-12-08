@@ -192,8 +192,8 @@ describe("wa channels", () => {
     expect(reply.engine?.sends ?? []).toEqual([])
   })
 
-  it("posts nothing under WA_READ_ONLY", async () => {
-    env = { WA_READ_ONLY: "1" }
+  it("posts nothing under WCWA_READ_ONLY", async () => {
+    env = { WCWA_READ_ONLY: "1" }
     const result = await acting(["messages", "send", CHANNEL, "synthetic post"], "admin")
     expect(errorCode(result.stderr)).toBe("permission_error")
     expect(result.engine?.sends ?? []).toEqual([])
@@ -254,16 +254,16 @@ describe("wa channels", () => {
     expect(result.engine?.groupActions).toEqual([])
   })
 
-  it("follows nothing under WA_READ_ONLY", async () => {
-    env = { WA_READ_ONLY: "1" }
+  it("follows nothing under WCWA_READ_ONLY", async () => {
+    env = { WCWA_READ_ONLY: "1" }
     const result = await acting(["chats", "join", CHANNEL_INVITE])
     expect(result.code).not.toBe(0)
     expect(errorCode(result.stderr)).toBe("permission_error")
     expect(result.engine?.channelActions ?? []).toEqual([])
   })
 
-  it("unfollows nothing under WA_READ_ONLY", async () => {
-    env = { WA_READ_ONLY: "1" }
+  it("unfollows nothing under WCWA_READ_ONLY", async () => {
+    env = { WCWA_READ_ONLY: "1" }
     const result = await acting(["chats", "leave", CHANNEL], "subscriber")
     expect(errorCode(result.stderr)).toBe("permission_error")
     expect(result.engine?.channelActions ?? []).toEqual([])

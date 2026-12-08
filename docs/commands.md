@@ -14,7 +14,7 @@ wa [profile] [options] <resource> <verb> [arguments]
 ```
 
 **The first word is the profile** when it is not a command: `wa work chats list` lists the chats of
-profile `work`. `WA_PROFILE` does the same for a whole shell session; no setting in the config file
+profile `work`. `WCWA_PROFILE` does the same for a whole shell session; no setting in the config file
 picks one. **No profile is assumed**, not even the only one: without either, a command
 that uses an account stops with exit 2 and lists the profiles on this computer. Commands that use no
 account (`--help`, `--version`, `commands`, `skill show`, `session list`, `config show`) run
@@ -1421,7 +1421,7 @@ wa messages download <chat> [message] [options]
 
 | Option | What it does |
 |---|---|
-| `--output-dir <dir>` | where to save them; created if missing. Default: `.`. |
+| `--output-dir <dir>` | where to save them, created if missing; default: the current folder, and over MCP the owner's Downloads folder (\~/Downloads); the answer gives each file's absolute path. Default: `.`. |
 | `--attachment <n>` | which file of the message, from 1; needed when it has more than one. |
 | `--all` | every file of the chat, newest first; run it again to continue where it stopped. |
 | `--pause <duration>` | with --all, a pause between pages, to stay under the provider's limits. Default: `5s`. |
@@ -2733,7 +2733,7 @@ wa attachments show <chat> [message] [options]
 | `--attachment <n>` | file position from 1; required for several files. |
 | `--page <n>` | render one PDF page as PNG, from 1; optional unpdf/canvas, no OCR. |
 | `--offset-bytes <n>` | byte offset from 0. |
-| `--chunk-bytes <n>` | bytes to return, 1–1048576 (default524288). |
+| `--chunk-bytes <n>` | bytes to return, 1–1048576 (default 524288). |
 | `--expected-fingerprint <hash>` | require the whole file SHA-256 from the preceding chunk. |
 
 ### `wa attachments update`
@@ -5086,7 +5086,7 @@ wa bot sends list [query]
 
 print new messages as they arrive and keep them, until Ctrl-C or --timeout (either ends it normally)
 
-**Changes something in WhatsApp.**
+**Changes something on this computer only.**
 
 ```sh
 wa bot watch [options]

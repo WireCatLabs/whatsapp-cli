@@ -213,8 +213,8 @@ service_profile_matches() {
           return [entry.slice(0, at), entry.slice(at + 1)]
         }))
         const [profile, main] = process.argv.slice(1)
-        process.exit(env.get("WA_PROFILE") === profile && env.get("WA_STATE_DIR") === `${main}/.wa/state` &&
-          env.get("WA_CONFIG_DIR") === `${main}/.wa/config` ? 0 : 1)
+        process.exit(env.get("WCWA_PROFILE") === profile && env.get("WCWA_STATE_DIR") === `${main}/.wa/state` &&
+          env.get("WCWA_CONFIG_DIR") === `${main}/.wa/config` ? 0 : 1)
       })
     ' "$1" "$main" || { echo "the service profile or checkout environment cannot be verified — stopping nothing" >&2; return 1; }
 }
@@ -253,7 +253,7 @@ stop_serve() {
 
 # Starts serve as find_serve found it: from the main checkout, detached, stdout to /dev/null, diagnostics to
 # serve_err, or through the verified user service. A second argument turns the engine's log on for direct
-# launches (WA_ENGINE_LOG). Sets started to serve's
+# launches (WCWA_ENGINE_LOG). Sets started to serve's
 # PID and waits until serve holds the lock.
 start_serve() {
   if [ -n "${serve_unit:-}" ]; then
@@ -286,7 +286,7 @@ start_serve() {
   # Its own session, so a Ctrl-C at a later prompt reaches the script and not serve.
   (
     cd -- "$main" || exit 1
-    [ -z "${2:-}" ] || export WA_ENGINE_LOG="$2"
+    [ -z "${2:-}" ] || export WCWA_ENGINE_LOG="$2"
     if command -v setsid >/dev/null; then
       exec setsid nohup "$wa" "$1" serve </dev/null >/dev/null 2>>"$serve_err"
     fi

@@ -13,7 +13,7 @@ What you can do:
   messages sync <chat> --last 100  bring a chat's history into the local store
   mcp serve --permission …         your account in any agent, with messages.send=deny
   bot messages send <chat>         your business number, through Meta's official Cloud API
-  WA_READ_ONLY=1 wa …              a run that can read and sync but never send, edit or delete
+  WCWA_READ_ONLY=1 wa …            a run that can read and sync but never send, edit or delete
 
 Search everything:    wcat search all '<words>' --compact   this tool's data with mail, chats and notes
 Other WireCat tools:  wcat --help

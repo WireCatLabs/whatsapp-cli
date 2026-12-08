@@ -10,5 +10,5 @@ look:
   - refused lines in sends list, and which command asked
 ---
 
-WhatsApp bans numbers that send in bulk or to strangers, so a send stays your call. For a script, `WA_READ_ONLY=1`
+WhatsApp bans numbers that send in bulk or to strangers, so a send stays your call. For a script, `WCWA_READ_ONLY=1`
 does the same for one run: it reads and syncs, and refuses every send, edit and delete.

@@ -112,7 +112,7 @@ For a profile photo, `wa` requires a square JPEG from 190 to 720 pixels per side
 
 `wa personal session end` removes the device **on WhatsApp's side too**: it disappears from the phone's list of linked
 devices. It leaves the local store as it is. While `serve` runs for the profile, it refuses (exit code `12`): stop
-`serve` first with `wa personal server stop`, or Ctrl+C where it runs. A run with moved folders (a `WA_*_DIR` set, or
+`serve` first with `wa personal server stop`, or Ctrl+C where it runs. A run with moved folders (a `WCWA_*_DIR` set, or
 another `HOME`) never unlinks at WhatsApp: it deletes only its own device keys, and you remove the device on the phone.
 If its state folder is still your own, the device is yours: it then deletes nothing, and `account remove` refuses.
 
@@ -167,19 +167,19 @@ word**, not by an option:
 ```sh
 wa personal chats list     # profile "personal"
 wa work chats list         # profile "work"
-export WA_PROFILE=work     # the same for the whole shell session
+export WCWA_PROFILE=work     # the same for the whole shell session
 ```
 
 **The first word is the profile when it is not a command.** A profile therefore cannot be called `chats`,
 `messages` or any other command word. Names are letters, digits, dot, dash and underscore, starting with a letter or
 a digit.
 
-The order, first match wins: the first word, then `WA_PROFILE`. With neither, a command that uses an account stops
+The order, first match wins: the first word, then `WCWA_PROFILE`. With neither, a command that uses an account stops
 with exit code `2` and lists the profiles on this computer. `wa` never picks one, not even the only one. Commands
 that use no account run without a profile: `--help`, `--version`, `commands`, `skill show`, `session list` and
 `config show`.
 
-**`WA_PROFILE_LOCK` pins a process to one profile.** Set it where an agent runs, and a first word or `WA_PROFILE`
+**`WCWA_PROFILE_LOCK` pins a process to one profile.** Set it where an agent runs, and a first word or `WCWA_PROFILE`
 naming any other profile is refused (exit code `5`). Without it, an agent could pick a profile with fewer limits.
 
 What each profile is for: [profiles](profiles.md).
@@ -193,7 +193,7 @@ What each profile is for: [profiles](profiles.md).
 | chats and messages | the WireCat store every WireCat CLI shares, `~/.local/share/WireCat/wirecat.db` |
 | settings | `~/.config/whatsapp-cli/config.json`; never a secret |
 
-`WA_CONFIG_DIR`, `WA_STATE_DIR` and `WA_CACHE_DIR` move the three folders ([configuration
+`WCWA_CONFIG_DIR`, `WCWA_STATE_DIR` and `WCWA_CACHE_DIR` move the three folders ([configuration
 reference](./configuration-reference.md)).
 
 ## Next

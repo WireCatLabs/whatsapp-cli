@@ -77,7 +77,7 @@ on_signals
 
 # Not bin/wa: in the main checkout it opens the shared store, and the push must land in the throwaway one.
 fresh() {
-  WA_CONFIG_DIR="$main/.wa/config" WA_STATE_DIR="$main/.wa/state" WA_CACHE_DIR="$main/.wa/cache" \
+  WCWA_CONFIG_DIR="$main/.wa/config" WCWA_STATE_DIR="$main/.wa/state" WCWA_CACHE_DIR="$main/.wa/cache" \
     MESSAGING_STORE="$store/messages.db" node "$main/dist/bin/wa.js" "$@"
 }
 

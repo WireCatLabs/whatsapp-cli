@@ -24,12 +24,12 @@ const wa = (...args: string[]) =>
     encoding: "utf8",
     env: {
       ...process.env,
-      WA_CONFIG_DIR: join(isolated, "config"),
-      WA_STATE_DIR: join(isolated, "state"),
-      WA_CACHE_DIR: join(isolated, "cache"),
+      WCWA_CONFIG_DIR: join(isolated, "config"),
+      WCWA_STATE_DIR: join(isolated, "state"),
+      WCWA_CACHE_DIR: join(isolated, "cache"),
       MESSAGING_STORE: join(isolated, "messages.db"),
-      WA_NO_UPDATE_CHECK: "1",
-      WA_PROFILE: "",
+      WCWA_NO_UPDATE_CHECK: "1",
+      WCWA_PROFILE: "",
     },
   })
 
@@ -78,7 +78,7 @@ check(
 )
 const recorded = spawnSync(process.execPath, ["dist/bin/wa.js", "--version"], {
   encoding: "utf8",
-  env: { ...process.env, WA_TEST_ARGV_LOG: join(isolated, "argv.jsonl") },
+  env: { ...process.env, WCWA_TEST_ARGV_LOG: join(isolated, "argv.jsonl") },
 })
 check("the loader's --version is the bundle's", recorded.stdout === version.stdout)
 check("skill show finds cli-core's skills from the bundle", wa("skill", "show", "follow-ups").stdout.startsWith("---"))

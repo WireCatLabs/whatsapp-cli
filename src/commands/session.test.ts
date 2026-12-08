@@ -329,7 +329,7 @@ describe("wa session start", () => {
     expect(result.lines.filter((line) => line.startsWith("receiving history"))).toEqual([])
   })
 
-  it("refuses to link under WA_READ_ONLY", async () => {
+  it("refuses to link under WCWA_READ_ONLY", async () => {
     const engine = fakeEngine(seed, { linked: false })
     let opened = false
     const opening = () => {
@@ -337,7 +337,7 @@ describe("wa session start", () => {
       return engine
     }
     const result = await wa(["unlinked", "session", "start", "--json"], opening, {
-      env: { ...process.env, WA_READ_ONLY: "1" },
+      env: { ...process.env, WCWA_READ_ONLY: "1" },
     })
     expect(result.code).toBe(5)
     expect(JSON.parse(result.stderr).error.message).toContain("cannot log in or out")
@@ -538,11 +538,11 @@ describe("wa session end", () => {
     expect(existsSync(store)).toBe(true)
   })
 
-  it("refuses under WA_READ_ONLY and keeps the device", async () => {
+  it("refuses under WCWA_READ_ONLY and keeps the device", async () => {
     const store = linkedProfile("locked")
     const engine = fakeEngine(seed)
     const result = await wa(["locked", "session", "end", "--json"], () => engine, {
-      env: { ...process.env, WA_READ_ONLY: "1" },
+      env: { ...process.env, WCWA_READ_ONLY: "1" },
     })
     expect(result.code).toBe(5)
     expect(JSON.parse(result.stderr).error.message).toContain("cannot log in or out")
@@ -552,7 +552,7 @@ describe("wa session end", () => {
 
   it("refuses while serve holds the device, and leaves serve's connection and the keys alone", async () => {
     const store = linkedProfile("serving")
-    const lock = join(process.env.WA_STATE_DIR ?? "", "serve", "serving.lock")
+    const lock = join(process.env.WCWA_STATE_DIR ?? "", "serve", "serving.lock")
     const controller = new AbortController()
     const served = fakeEngine(seed)
     const serving = wa(["serving", "serve", "--json"], () => served, { signal: controller.signal })

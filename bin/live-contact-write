@@ -57,7 +57,7 @@ on_signals
 # One engine run: the write, then the read-back from the contact store whatsmeow fills from the patch WhatsApp
 # returned. Only fixed words and error codes are printed.
 set +e
-engine=$(WA_CONFIG_DIR="$main/.wa/config" WA_STATE_DIR="$main/.wa/state" WA_CACHE_DIR="$main/.wa/cache" \
+engine=$(WCWA_CONFIG_DIR="$main/.wa/config" WCWA_STATE_DIR="$main/.wa/state" WCWA_CACHE_DIR="$main/.wa/cache" \
   node --input-type=module -e '
     const [main, profile, digits, marker, spare] = process.argv.slice(1)
     const { startGoEngine } = await import(`${main}/dist/engine/go-engine.js`)

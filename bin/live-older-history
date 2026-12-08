@@ -5,7 +5,7 @@
 #
 #   bin/live-older-history <profile>
 #
-# The engine reads WA_ENGINE_LOG only when it starts, so the script stops the owner's `serve` (by its PID, after
+# The engine reads WCWA_ENGINE_LOG only when it starts, so the script stops the owner's `serve` (by its PID, after
 # checking it is the main checkout's `bin/wa <profile> serve`), starts it again with the log on, in a file beside
 # the device keys, asks the phone for one page of the own chat through it, then starts `serve` as it was. It prints
 # the engine's per-answer counts and yes/no only: no message text, no id, no number. The log is deleted at the end.
@@ -22,10 +22,10 @@ serve_running "$profile" || die "no serve holds profile $profile's device — th
 find_serve "$profile" || exit 1
 
 # Only the variable's presence is read, never serve's other settings.
-if [ -r "/proc/$serve/environ" ] && [ "$(tr '\0' '\n' <"/proc/$serve/environ" | grep -c '^WA_ENGINE_LOG=')" != 0 ]; then
-  die "serve already runs with WA_ENGINE_LOG set; this script could not start it again the same way"
+if [ -r "/proc/$serve/environ" ] && [ "$(tr '\0' '\n' <"/proc/$serve/environ" | grep -c '^WCWA_ENGINE_LOG=')" != 0 ]; then
+  die "serve already runs with WCWA_ENGINE_LOG set; this script could not start it again the same way"
 fi
-unset WA_ENGINE_LOG
+unset WCWA_ENGINE_LOG
 
 keys=$(wa_json "$profile" doctor --timeout 30s | json 'd.item.whatsapp.device.path') || die "doctor gave no device path"
 run=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')

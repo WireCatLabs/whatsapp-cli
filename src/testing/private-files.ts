@@ -11,7 +11,7 @@ export const assertPrivate = (path: string, unixMode: number): void => {
 $ErrorActionPreference = 'Stop'
 $owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $allowed = @($owner, 'S-1-5-18', 'S-1-5-32-544')
-$path = $env:WA_TEST_PRIVATE_PATH
+$path = $env:WCWA_TEST_PRIVATE_PATH
 $acl = if (([System.IO.File]::GetAttributes($path) -band [System.IO.FileAttributes]::Directory) -ne 0) {
   [System.IO.Directory]::GetAccessControl($path)
 } else {
@@ -31,7 +31,7 @@ foreach ($rule in $rules) {
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
     {
-      env: { ...process.env, WA_TEST_PRIVATE_PATH: path },
+      env: { ...process.env, WCWA_TEST_PRIVATE_PATH: path },
       stdio: "pipe",
       windowsHide: true,
     },

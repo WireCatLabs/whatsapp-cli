@@ -132,11 +132,11 @@ and `%APPDATA%\Claude\claude_desktop_config.json` on Windows; for Cursor, `~/.cu
 nothing itself.
 
 The paths are full because an app started from the desktop does not see the terminal's `PATH`. The entry copies
-`WA_CONFIG_DIR`, `WA_STATE_DIR`, `WA_CACHE_DIR`, `MESSAGING_STORE` and `XDG_RUNTIME_DIR` when they are set.
+`WCWA_CONFIG_DIR`, `WCWA_STATE_DIR`, `WCWA_CACHE_DIR`, `MESSAGING_STORE` and `XDG_RUNTIME_DIR` when they are set.
 If Node came from nvm, fnm or Volta, its path belongs to one Node version: run `wa personal mcp config` again after
 you change it.
 
-⚠ **`WA_CONFIG_DIR`, `WA_STATE_DIR` and `WA_CACHE_DIR` change where the device keys are looked for.** If they are set
+⚠ **`WCWA_CONFIG_DIR`, `WCWA_STATE_DIR` and `WCWA_CACHE_DIR` change where the device keys are looked for.** If they are set
 in the terminal and not for the MCP app, or the other way round, the server answers that the profile is not linked
 although `wa` works in the terminal. Set them the same in both, or in neither.
 

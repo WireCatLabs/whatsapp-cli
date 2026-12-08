@@ -185,11 +185,11 @@ wa personal server status  # starts_at_login says whether it starts at the next 
 
 `server install` enables the unit, so it starts at every login and after a reboot. A unit an older `wa` installed is
 not enabled until you run `server install` again; a unit installed from a development checkout (with its own
-`WA_*_DIR` folders) is written but not enabled. On macOS the agent goes into `~/Library/LaunchAgents/`.
+`WCWA_*_DIR` folders) is written but not enabled. On macOS the agent goes into `~/Library/LaunchAgents/`.
 
 - The unit runs the `node` and the `wa` that installed it. Install it again after moving either, for example after
   changing Node versions.
-- It gets the profile and the `WA_*_DIR` and `MESSAGING_STORE` variables of the shell that ran `server install`, and
+- It gets the profile and the `WCWA_*_DIR` and `MESSAGING_STORE` variables of the shell that ran `server install`, and
   nothing else.
 - **Check it once after `server start`:** `wa personal server logs`.
 - `wa personal server uninstall` removes the unit. Stop it first.

@@ -14,6 +14,6 @@ set -eu
 root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 [ -f "$root/dist/bin/wa.js" ] || { echo "no build in $root — run pnpm build first" >&2; exit 1; }
 
-export WA_CONFIG_DIR="$root/.wa/config" WA_STATE_DIR="$root/.wa/state" WA_CACHE_DIR="$root/.wa/cache"
+export WCWA_CONFIG_DIR="$root/.wa/config" WCWA_STATE_DIR="$root/.wa/state" WCWA_CACHE_DIR="$root/.wa/cache"
 [ -d "$root/.git" ] || export MESSAGING_STORE="$root/.wa/messages.db"
 exec node "$root/dist/bin/wa.js" "$@"
