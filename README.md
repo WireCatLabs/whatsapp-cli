@@ -2,11 +2,11 @@
   <img src="https://raw.githubusercontent.com/WireCatLabs/whatsapp-cli/main/docs/images/social-preview.png" alt="WhatsApp CLI for AI agents" width="100%">
 </p>
 
-# wa — WhatsApp CLI for AI agents
+# wa, the WhatsApp CLI for AI agents
 
 <p align="center">
   Your personal WhatsApp in the terminal, searchable on your computer, and ready for Claude Code,
-  Codex, Cursor or any agent — within limits you set.
+  Codex, Cursor or any agent, within limits you set.
 </p>
 
 <p align="center">
@@ -50,19 +50,22 @@ More: [compared with other tools](https://github.com/WireCatLabs/whatsapp-cli/bl
 
 ## Quick start
 
+In [WireCat Desktop](https://wirecat.dev/en/download), add WhatsApp from the tool list and scan the QR code it shows
+in WhatsApp, or give it your phone number and type the code on the phone. Or in a terminal:
+
 ```sh
-pnpm add -g @wirecat/whatsapp-cli    # or: npm install -g @wirecat/whatsapp-cli
-wa personal setup --agent claude       # also codex, cursor, gemini, all or none
-wa personal server install             # keep receiving in the background
-wa personal inbox                      # other people's unread messages; nothing is marked read
+pnpm add -g @wirecat/whatsapp-cli   # or: npm install -g @wirecat/whatsapp-cli
+wa personal setup --agent claude    # link and install the agent skill (also codex, cursor, gemini, all or none)
+wa personal server install          # keep receiving in the background
+wa personal inbox                   # other people's unread messages; nothing is marked read
 ```
 
-Allow about five minutes. `wa personal setup` links `wa` to your account as a device — you scan a QR code in
-WhatsApp → Settings → Linked devices — keeps the history your phone sends right after linking, checks your first
-chats and installs the agent skill.
+You need Node.js 22.16 or a later 22.x, or Node.js 24 or later. `wa` runs on macOS, Linux and Windows.
 
-It needs **Node 22.16+ or 24+** on macOS, Linux or Windows. npm also installs the engine, the small program that
-speaks WhatsApp's protocol, as a separate package for your system.
+Allow about five minutes. `wa personal setup` links `wa` to your account as a device - you scan a QR code in
+WhatsApp → Settings → Linked devices. Then it keeps the history your phone sends right after linking, checks your
+first chats and installs the agent skill. pnpm or npm also installs the engine, the small program that speaks
+WhatsApp's protocol, as a separate package for your system.
 
 More: [installation guide](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/installation.md) · [linking](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/sessions.md)
 
@@ -75,7 +78,7 @@ wa personal inbox
 wa personal review 'date>1d' --unanswered
 ```
 
-**Find anything.** *"Use wa CLI. When did we agree on the venue with Alice?"* — an answer with the date and the
+**Find anything.** *"Use wa CLI. When did we agree on the venue with Alice?"* You get an answer with the date and the
 message itself.
 
 ```sh
@@ -156,7 +159,7 @@ wa personal messages download "Book club" 3EB0A1B2C3D4E5F6A7B8 --output-dir ~/Do
 wa personal messages transcribe "Book club" 3EB0A1B2C3D4E5F6A7B8 --local  # a voice note as text
 ```
 
-The message id `3EB0A1B2C3D4E5F6A7B8` is made up; take a real one from `messages list -v`.
+The message id `3EB0A1B2C3D4E5F6A7B8` is made up. Take a real one from `messages list -v`.
 
 - **Read.** Chats and messages from the local store, one message with its neighbours, other people's unread
   messages (`wa personal inbox`), everything since the last review (`wa personal review`), new messages as they
@@ -166,7 +169,7 @@ The message id `3EB0A1B2C3D4E5F6A7B8` is made up; take a real one from `messages
   edits of your own messages within 15 minutes, forwards, reactions, polls and votes, pins (each one tells the
   members), deleting for you or for everyone, and marking a chat read.
 - **Your chat list.** Mute, archive, pin or mark a chat unread, star a message, and delete or clear a chat on your
-  own devices; nobody in the chat is told.
+  own devices. Nobody in the chat is told.
 - **Voice on your computer.** `wa` turns voice notes into text with a speech model on this
   machine, downloaded only when you ask.
 - **People.** A person's profile, blocking, whether a number has WhatsApp, the phone's address book into the store,
@@ -209,8 +212,8 @@ More: [linking, devices and profiles](https://github.com/WireCatLabs/whatsapp-cl
 
 ## The local store and search
 
-Everything `wa` receives is kept in a local store on your computer, shared with tg and max. Search runs over it;
-nothing leaves your computer.
+Everything `wa` receives is kept in a local store on your computer, shared with tg and max. Search runs over it,
+and nothing leaves your computer.
 
 ```sh
 wa personal search messages 'contract chat:"Project Alpha"'
@@ -244,7 +247,7 @@ More: [groups](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/groups
 
 ## Agent setup in detail
 
-**The skill.** Claude Code reads `~/.claude/skills/whatsapp-cli/`; Codex and Gemini CLI read
+**The skill.** Claude Code reads `~/.claude/skills/whatsapp-cli/`, and Codex and Gemini CLI read
 `~/.agents/skills/whatsapp-cli/`. Start a new agent session if it does not see the skill.
 
 ```sh
@@ -253,7 +256,7 @@ wa skill show                     # the complete instructions, without installin
 ```
 
 **The MCP server.** The profile's `permissions` decide which tools it offers. `readonly` stops the agent from
-changing anything on WhatsApp, while downloads, exports, tags and tasks still run on this computer; at `ask` the server shows no form, so set up approval in your agent app.
+changing anything on WhatsApp, while downloads, exports, tags and tasks still run on this computer. At `ask` the server shows no form, so set up approval in your agent app.
 
 ```sh
 claude mcp add wa -- wa personal mcp serve  # Claude Code, by hand
@@ -298,7 +301,7 @@ More: [permissions](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/p
 
 Each profile has one request pace, shared by every command, `serve` and the MCP server at once, so a script stays far
 from what WhatsApp bans. A profile sends at most 30 messages an hour by default. One command at a time may connect a
-profile; another one is refused with exit code `12` and names the holder, unless `serve` runs and carries it on its
+profile. Another one is refused with exit code `12` and names the holder, unless `serve` runs and carries it on its
 connection. There is nothing to download in bulk: reads answer from the local store.
 
 More: [limits and waits](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/limits.md)
@@ -308,7 +311,7 @@ More: [limits and waits](https://github.com/WireCatLabs/whatsapp-cli/blob/main/d
 - The device keys are one file readable only by your user. Whoever copies it can read and send as you until you
   remove the device on your phone. No command takes a phone number or a pairing code as an argument.
 - The local store holds the full text of what was received, unencrypted and readable only by your user.
-- Every send, from a command or over MCP, passes the profile's limits and is written to a journal — without its
+- Every send, from a command or over MCP, passes the profile's limits and is written to a journal, without its
   text.
 - Nothing `wa` sends to WhatsApp names this tool: it links as a desktop browser.
 
@@ -355,11 +358,11 @@ Every page is in [`docs/`](https://github.com/WireCatLabs/whatsapp-cli/blob/main
 |---|---|
 | [index](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/index.md) | The docs site's start page: what `wa` is, the first minute, where to go next |
 | [installation](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/installation.md) | How do I install it, and what does it need? |
-| [usage](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/usage.md) | How do I link, read, send and change a message — in that order? |
+| [usage](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/usage.md) | How do I link, read, send and change a message, in that order? |
 | [sessions](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/sessions.md) | How does linking work: QR or pairing code, one connection per device, profiles, unlinking? |
 | [archive](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/archive.md) | What does the local store keep, how is it filled, and how do I export and back it up? |
 | [search](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/search.md) | How do I find a message by its words, sender, chat, date, file or label, save a search and count? |
-| [attachments](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/attachments.md) | Sending, saving and forwarding files; their text, and voice notes as text |
+| [attachments](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/attachments.md) | Sending, saving and forwarding files, reading their text, and voice notes as text |
 | [query-language](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/query-language.md) | Every search field, operator, preset, limit and the JSON answer |
 | [groups](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/groups.md) | How do I keep up with a group, and run one? |
 | [people](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/people.md) | One person: what the store holds about them, your own names and notes |
@@ -367,7 +370,7 @@ Every page is in [`docs/`](https://github.com/WireCatLabs/whatsapp-cli/blob/main
 | [remote](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/remote.md) | ChatGPT or Claude in the browser, through a login and a tunnel |
 | [bot](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/bot.md) | A WhatsApp Business number on Meta's Cloud API: setup, sending, templates, receiving by webhook |
 | [recipes](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/recipes.md) | What can an agent do for me every day, and how do I run it on a schedule? |
-| [commands](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/commands.md) | Every command, option and exit code — **generated** from the program |
+| [commands](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/commands.md) | Every command, option and exit code, **generated** from the program |
 | [configuration](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/configuration.md) | How do I configure common behaviour? |
 | [permissions](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/permissions.md) | What a profile may read, what asks first, and what may go ahead |
 | [profiles](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/profiles.md) | Several accounts on one computer, and how a command picks one |
@@ -392,7 +395,7 @@ pnpm generate                           # rewrites docs/commands.md from the com
 bin/wa personal chats list              # config, state and device under .wa/; a worktree's store too
 ```
 
-Everything that is not specific to WhatsApp — the commands, the store, the send guard, the MCP server — lives in
+Everything that is not specific to WhatsApp, such as the commands, the store, the send guard and the MCP server, lives in
 [cli-core](https://github.com/WireCatLabs/cli-core), shared with tg and max.
 
 More: [ARCHITECTURE](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/dev/ARCHITECTURE.md) · [TESTING](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/dev/TESTING.md)
