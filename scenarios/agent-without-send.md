@@ -2,8 +2,8 @@
 title: Give an agent your account, never the send button
 goal: Let an agent read and draft from your WhatsApp while every send is refused.
 steps:
-  - run: wa mcp add claude-code --permission messages.send=deny --allow-writes
-    why: add this profile to Claude Code; its server refuses messages send whatever the profile allows, and --allow-writes acknowledges the other tools that may write
+  - run: wa mcp add claude-code --permission messages.send=deny
+    why: add this profile to Claude Code. Its server refuses messages send whatever the profile allows, and the command says how many of the other tools may write
   - run: wa sends list
     why: every attempt to send, refused ones too, so you can see what the agent tried
 look:
