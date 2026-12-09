@@ -124,8 +124,8 @@ wa personal mcp add claude-code   # or: wa personal mcp add codex
 wa personal mcp config              # the entry for Claude Desktop, Cursor and others
 ```
 
-The profile can send by default, so `mcp add` stops first. Check the profile's permissions, then run it again with
-`--allow-writes`.
+The profile can send by default. `mcp add` says how many of its tools may write and how to turn writes off:
+`wa config set writes off`.
 
 More: [the MCP server](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/mcp.md) · [from the browser](https://github.com/WireCatLabs/whatsapp-cli/blob/main/docs/remote.md)
 

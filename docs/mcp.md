@@ -77,9 +77,9 @@ wa personal mcp add claude-code  # or add it to Claude Code
 
 Put a profile first, for example `wa work mcp add codex`. Setup uses the app's own command and leaves its other
 servers alone. If an entry with the same name already exists, remove it in the app before you run setup again. The
-default profile offers tools that write. So setup asks you to review the profile's permissions and run it again with
-`--allow-writes`. That flag only confirms the installation; it does not change permissions. To limit what the agent
-can do, set the profile's `permissions` first ([what an agent may do](#what-an-agent-may-do)).
+default profile offers tools that write. Setup installs it and says how many of its tools may write and how to turn
+writes off: `wa config set writes off`, or `wa config set writes.all off` for every WireCat tool. To limit what the
+agent can do more finely, set the profile's `permissions` ([what an agent may do](#what-an-agent-may-do)).
 
 `mcp check` reads no messages and does not connect to WhatsApp. A good result means the MCP handshake and the tool
 list work. It does not mean the device is still linked; `wa personal doctor` and `wa personal account show` check

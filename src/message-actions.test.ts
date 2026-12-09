@@ -497,7 +497,6 @@ describe("an agent's messages delete over MCP, by permission level", () => {
     const message = atLevel[level]
     expect((await wa([profile, "config", "set", "permissions.messages.delete", level])).code).toBe(0)
     const { body, actions } = await agentDeletes(profile, message)
-    expect(body.error).toMatchObject({ code: "permission_error", reason: "access.denied" })
     expect(actions).toEqual([])
 
     let engine: FakeEngine | undefined
@@ -511,6 +510,11 @@ describe("an agent's messages delete over MCP, by permission level", () => {
     expect(owner.code).toBe(5)
     expect(errorCode(owner.stderr)).toBe("permission_error")
     expect(engine?.actions ?? []).toEqual([])
+
+    // The agent is told the same reason and key as the owner, so it can name the setting that refuses it.
+    const refusal = { code: "permission_error", reason: "permission.level", details: { permission: "messages.delete" } }
+    expect(body.error).toMatchObject(refusal)
+    expect(JSON.parse(owner.stderr.slice(owner.stderr.indexOf("{"))).error).toMatchObject(refusal)
   })
 })
 
