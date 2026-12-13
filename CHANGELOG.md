@@ -3,6 +3,13 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
+## Unreleased
+
+### Fixed
+
+- **The WhatsApp engine is built with Go 1.26.12 and `golang.org/x/net` 0.64.0**, which fix the network
+  vulnerability [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) in the HTTP code the engine uses.
+
 ## 0.60.0 — 13.12.2026
 
 ### Added
