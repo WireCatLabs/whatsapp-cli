@@ -5,14 +5,6 @@ Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest firs
 
 ## 0.60.0 — 13.12.2026
 
-### Fixed
-
-- **The WhatsApp engine is built with Go 1.26.12 and `golang.org/x/net` 0.64.0**, which fix the network
-  vulnerability [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) in the HTTP code the engine uses.
-- **Search by meaning reads about a quarter of the bytes** (cli-core 3.21.1, store version 95). The store's
-  migration is one way: on the first writable open the new index fills a few seconds per run while search keeps
-  working. Other WireCat CLIs that open the same store need a version that knows store version 95 (`<cli> upgrade`).
-
 ### Added
 
 - **`--credential-storage` works on every command** (cli-core 3.21.6, cli-base 3.7.1), before or after the
@@ -30,6 +22,21 @@ Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest firs
   hits is given only for an account the hits come from or one `--source` names, and a chat synced only in part gets
   the gap `part`, not `before`. A script that read every `missing` entry sees fewer; `meta.accounts` still names every
   account searched.
+- **A locked or unreachable keyring is its own error, never "not signed in"** (cli-core 3.22.0, cli-base 3.8.0). The
+  command fails with `provider_unavailable` and reason `credentials.unreachable` (exit 12) and asks to unlock the
+  keyring. It was `configuration_error` with `keyring.unreachable` (exit 3). Watch for: a script that matched the old
+  reason or exit 3 must match the new ones.
+
+### Fixed
+
+- **The WhatsApp engine is built with Go 1.26.12 and `golang.org/x/net` 0.64.0**, which fix the network
+  vulnerability [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) in the HTTP code the engine uses.
+- **Search by meaning reads about a quarter of the bytes** (cli-core 3.21.1, store version 95). The store's
+  migration is one way: on the first writable open the new index fills a few seconds per run while search keeps
+  working. Other WireCat CLIs that open the same store need a version that knows store version 95 (`<cli> upgrade`).
+- **A schedule keeps the credential storage it was made with.** `schedule command` saves
+  `WIRECAT_CREDENTIAL_STORAGE` (from the variable or `--credential-storage`), so the timer's run uses the same store
+  as the command that made it.
 
 ## 0.59.1 — 10.12.2026
 
