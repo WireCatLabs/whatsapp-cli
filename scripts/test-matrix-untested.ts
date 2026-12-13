@@ -349,6 +349,7 @@ export const UNTESTED: Untested[] = [
       ["--yes", "src/cli/messenger/admin-commands.test.ts"],
       ["--no-record", "src/cli/json-fields.test.ts"],
       ["--help-all", "src/cli/help/first-screen.test.ts"],
+      ["--credential-storage", "src/cli/token-session.test.ts"],
     ] as const
   ).map(([option, tests]) => ({
     command: "",
