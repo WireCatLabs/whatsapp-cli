@@ -1,0 +1,85 @@
+#!/usr/bin/env sh
+# Live check after an engine-only change (a Go or Go-module update): restarts serve so it runs the engine of the
+# main checkout's current build, then R2 (doctor sees serve holding the device), W1 (a marker sent to the own
+# chat, with its id back) and W4 (that marker deleted for everyone). The owner runs it from a terminal, after
+# `git pull && pnpm install && pnpm build` in the main checkout; an agent never does.
+#
+#   bin/live-engine-smoke <profile>
+#
+# It writes only to the own chat, through serve, and asks before each step. It prints exit codes, error codes and
+# yes/no only: no message text, no id, no number.
+set -eu
+
+# shellcheck source-path=SCRIPTDIR source=lib/live.sh
+. "$(dirname -- "$0")/lib/live.sh"
+
+profile=${1:-}
+need_profile "$profile"
+own=$(own_chat "$profile") || exit 1
+serve_running "$profile" || die "no serve holds profile $profile's device — start $wa $profile serve first"
+find_serve "$profile" || exit 1
+
+run=$(od -An -N4 -tu4 /dev/urandom | tr -d ' ')
+marker="wa engine check $run"
+errs=$(mktemp)
+stopped=no
+sent=no
+r2=skipped w1=skipped w4=skipped
+
+finish() {
+  hold_signals
+  rm -f -- "$errs"
+  [ "$stopped" = no ] || restore_serve "$profile" || echo "start $wa $profile serve again yourself" >&2
+  [ "$sent" = no ] || echo "the marker \"$marker\" may still be in your own chat — delete it from the phone" >&2
+  echo
+  echo "R2 doctor: $r2"
+  echo "W1 send:   $w1"
+  echo "W4 delete: $w4"
+}
+trap finish EXIT
+on_signals
+
+cat <<EOF
+
+Plan, on profile $profile, in your own chat only:
+  1. restart serve (pid $serve) so it runs the engine of this build: stop it by its PID, start it again as before
+  2. R2: wa doctor — serve holds the device again
+  3. W1: wa messages send of the marker "$marker" to your own chat
+  4. W4: wa messages delete --for-everyone of that marker
+While serve restarts, messages other people send you wait for it, as on any reconnect.
+EOF
+confirm "Step 1 restarts serve."
+
+stop_serve "$profile" || exit 1
+restore_serve "$profile" || exit 1
+stopped=no
+
+lock=$(lock_of "$profile")
+case "$lock" in
+  "serve (pid "*"|true") r2=PASS ;;
+  *) r2="FAIL (lock: ${lock##*|})" ;;
+esac
+echo "R2 doctor: $r2"
+
+confirm "Step 3 sends the marker to your own chat."
+sent=yes
+attempt "$profile" messages send "$own" "$marker" --yes --timeout 60s
+if [ "$rc" != 0 ]; then
+  [ "$rc" != 2 ] || sent=no
+  w1="FAIL (exit $rc, $(error_code))"
+  exit 1
+fi
+marker_id=$(printf '%s' "$out" | json 'd.item.message.id') || marker_id=""
+[ -n "$marker_id" ] || { w1="FAIL (no message id)"; exit 1; }
+w1=PASS
+echo "W1 send: PASS"
+
+confirm "Step 4 deletes the marker for everyone (your own chat: only you)."
+attempt "$profile" messages delete "$own" "$marker_id" --for-everyone --yes --timeout 60s
+if [ "$rc" = 0 ]; then
+  sent=no
+  w4=PASS
+else
+  w4="FAIL (exit $rc, $(error_code))"
+  exit 1
+fi
