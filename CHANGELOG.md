@@ -3,14 +3,15 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
-## Unreleased
+## 0.60.0 — 13.12.2026
 
 ### Fixed
 
 - **The WhatsApp engine is built with Go 1.26.12 and `golang.org/x/net` 0.64.0**, which fix the network
   vulnerability [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052) in the HTTP code the engine uses.
-
-## 0.60.0 — 13.12.2026
+- **Search by meaning reads about a quarter of the bytes** (cli-core 3.21.1, store version 95). The store's
+  migration is one way: on the first writable open the new index fills a few seconds per run while search keeps
+  working. Other WireCat CLIs that open the same store need a version that knows store version 95 (`<cli> upgrade`).
 
 ### Added
 
@@ -29,12 +30,6 @@ Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest firs
   hits is given only for an account the hits come from or one `--source` names, and a chat synced only in part gets
   the gap `part`, not `before`. A script that read every `missing` entry sees fewer; `meta.accounts` still names every
   account searched.
-
-### Fixed
-
-- **Search by meaning reads about a quarter of the bytes** (cli-core 3.21.1, store version 95). The store's
-  migration is one way: on the first writable open the new index fills a few seconds per run while search keeps
-  working. Other WireCat CLIs that open the same store need a version that knows store version 95 (`<cli> upgrade`).
 
 ## 0.59.1 — 10.12.2026
 
