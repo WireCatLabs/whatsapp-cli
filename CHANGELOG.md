@@ -3,6 +3,22 @@
 Notable changes to `@wirecat/whatsapp-cli`. One section per version, newest first; versions follow
 [semantic versioning](https://semver.org), so before `1.0.0` the command interface may still change.
 
+## 0.60.1 — 14.12.2026
+
+### Added
+
+- **`store compact` gives the store's free pages back and puts its pages in order** (cli-core 3.22.2, cli-base
+  3.8.2). It copies the store without its free pages, checks the copy and swaps it in; `--dry-run` says what it would
+  give back, `--keep-copy` keeps the old file. A running `serve` compacts the store itself between 2:00 and 5:00 local
+  time, at most once a week; the shared setting `store_compact` (`weekly` or `off`) turns that off.
+
+### Fixed
+
+- **A `serve` unit survives a Node or package-manager upgrade.** The systemd unit now starts the installer's program
+  link on PATH, which every upgrade rewrites, instead of a versioned Node or package folder that the next upgrade
+  removes. A unit left naming a folder that is gone is pointed at the install running now by the next `wa` command of
+  a global install, which says so on stderr; the unit then runs the new program at its next restart.
+
 ## 0.60.0 — 13.12.2026
 
 ### Added
