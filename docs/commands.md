@@ -3969,6 +3969,7 @@ wa search all <query> [options]
 | `--exact` | bare words and quotes match their exact form only, as exact:word does. |
 | `--quick` | words and word starts only, for typing as you go: no meaning, no typo fixes, nothing written. |
 | `--timezone <zone>` | the IANA timezone for calendar date boundaries. |
+| `--no-rerank` | keep the messages in the order words and meaning found them: no reranker model reads the first 50 (search_reranker: off in the config file turns it off for good). |
 
 ### `wa search messages`
 
