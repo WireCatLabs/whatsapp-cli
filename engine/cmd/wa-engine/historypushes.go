@@ -1,8 +1,10 @@
 package main
 
 import (
+	"compress/zlib"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"sync"
@@ -90,12 +92,32 @@ func (h *historyPushes) handed(ctx context.Context, id string) {
 	h.finish(ctx, id, "handed_at")
 }
 
-// pushAttempts bounds the downloads of one push: a failure may be the network, but a file WhatsApp no longer keeps
-// fails at every start.
+// pushAttempts bounds the downloads of a push whose file is gone or damaged: it fails at every start.
 const pushAttempts = 3
 
-// failed counts a download that did not work, and gives the push up after pushAttempts.
-func (h *historyPushes) failed(ctx context.Context, id string) {
+// A push whose download failed for any other reason is tried again after this long, then after twice as long each time,
+// up to the longest wait.
+var pushRetryAfter = time.Minute
+
+const pushRetryLongest = time.Hour
+
+// fileLost says whether the file itself is why a download failed. A file whose encrypted form has a wrong hash is not
+// on the list: a proxy that answers with a page of its own looks the same.
+func fileLost(err error) bool {
+	for _, lost := range []error{
+		whatsmeow.ErrMediaDownloadFailedWith403, whatsmeow.ErrMediaDownloadFailedWith404,
+		whatsmeow.ErrMediaDownloadFailedWith410, whatsmeow.ErrInvalidMediaHMAC, whatsmeow.ErrInvalidMediaSHA256,
+		zlib.ErrHeader, zlib.ErrChecksum, proto.Error,
+	} {
+		if errors.Is(err, lost) {
+			return true
+		}
+	}
+	return false
+}
+
+// lost counts a download whose file is gone or damaged, and gives the push up after pushAttempts.
+func (h *historyPushes) lost(ctx context.Context, id string) {
 	if h == nil || id == "" {
 		return
 	}
@@ -149,30 +171,47 @@ func (e *engine) replayHistoryPushes() {
 }
 
 func (e *engine) queuePush(id string, n *waE2E.HistorySyncNotification) {
-	if id != "" {
-		if _, seen := e.queued.LoadOrStore(id, true); seen {
+	e.queueOnce(queuedPush{id: id, notification: n})
+}
+
+func (e *engine) queueOnce(push queuedPush) {
+	if push.id != "" {
+		if _, seen := e.queued.LoadOrStore(push.id, true); seen {
 			return
 		}
 	}
-	e.downloads.addKept(id, n)
+	e.downloads.enqueue(push)
 }
 
-// pushHanded records a download that failed; one that worked waits for historySaved.
-func (e *engine) pushHanded(ctx context.Context, id string, ok bool) {
-	if !ok {
-		e.pushes.failed(ctx, id)
-		e.queued.Delete(id)
+// pushHanded keeps a push whose download failed for the next connection or run, and in a listening run tries it again
+// after a pause: WhatsApp's media host can be out of reach while the chat connection stays up.
+func (e *engine) pushHanded(ctx context.Context, push queuedPush, err error) {
+	e.queued.Delete(push.id)
+	if fileLost(err) {
+		e.pushes.lost(ctx, push.id)
+		return
 	}
+	if !e.listening {
+		return
+	}
+	wait := min(pushRetryAfter<<min(push.retries, 10), pushRetryLongest)
+	push.retries++
+	time.AfterFunc(wait, func() {
+		if !e.downloads.closing.Load() {
+			e.queueOnce(push)
+		}
+	})
 }
 
 // historySaved is the CLI's answer for a kept push it was handed. Stored, the push is done and its file on WhatsApp's
-// server goes; not stored, it waits for the next listening run, which downloads it again.
+// server goes; not stored, the next connection or listening run downloads it again.
 func (e *engine) historySaved(id string, saved bool) {
 	if e.pushes == nil || id == "" {
 		return
 	}
 	if !saved {
-		fmt.Fprintln(os.Stderr, "wa-engine: a history push was not stored; the next serve hands it on again")
+		fmt.Fprintln(os.Stderr, "wa-engine: a history push was not stored; the next connection hands it on again")
+		e.queued.Delete(id)
 		return
 	}
 	n := e.pushes.notificationOf(e.ctx, id)
