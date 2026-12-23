@@ -165,7 +165,11 @@ export const startGoEngine = async (options: GoEngineOptions): Promise<WhatsAppE
     } else if ("event" in value) {
       const event = v.safeParse(engineEvent, value)
       if (event.success) hub.emit(event.output)
-      else options.warn?.("the WhatsApp engine sent an event this wa cannot read; it was skipped")
+      else {
+        options.warn?.("the WhatsApp engine sent an event this wa cannot read; it was skipped")
+        if (typeof value.kept === "number")
+          request("eventSaved", { kept: value.kept, saved: false }, v.unknown()).catch(() => {})
+      }
     } else if (typeof value.id === "number") {
       const waiting = pending.get(value.id)
       pending.delete(value.id)

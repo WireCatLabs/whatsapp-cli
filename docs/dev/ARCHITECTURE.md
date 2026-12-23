@@ -70,7 +70,9 @@ links, and the socket carries new messages after that. So `WHATSAPP.history` is 
   event once its handler returns, and WhatsApp then sends it no more. So the handler first writes the event to
   `wa_live_events` in the device file, and leaves it unacknowledged when that fails. The event names its row (`kept`)
   and the CLI answers `eventSaved` as cli-core's handler says. Stored, the row goes; not stored, the engine hands it on
-  again after 30 s, five times, and every later run does so once at its start, for 14 days. The handler never waits for
+  again after 30 s, then after twice as long each time, up to an hour, and every run does so at its start. After 14
+  days one more failure drops it. A stored event about a message stays while an earlier one about it waits, and is
+  handed on after it again, so a retried message cannot undo its own deletion. The handler never waits for
   the CLI: whatsmeow handles nodes one at a time, and a busy store would hold up the connection. A replay is harmless
   to the store, but `watch` may print an event twice. Chat changes (archived, muted, read) and re-keys go out as
   `history` events and are not kept; the engine sends an open re-key again itself.
@@ -542,7 +544,7 @@ events the store does not have yet (`wa_live_events`, §3). Beside whatsmeow's t
 engine keeps one of its own, `wa_phone_chats`: the one-to-one chats it emitted in phone form and, once re-keyed, their
 LID (§5); and `wa_lid_asks`, when the engine last asked WhatsApp for each one's LID. whatsmeow's LID map already holds
 those numbers in the same file. `session end` deletes the file; a logout from WhatsApp's side leaves it, so the engine
-empties both tables when it opens a device not yet linked.
+empties all of these tables when it opens a device not yet linked.
 
 ## 8. On the wire
 

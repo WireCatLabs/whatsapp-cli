@@ -82,29 +82,76 @@ func TestALiveEventThatCannotBeKeptIsHandedOnAndLeftUnacknowledged(t *testing.T)
 	}
 }
 
-func TestAnUnsavedLiveEventIsHandedOnAgainInTheSameRunAFewTimes(t *testing.T) {
-	eventRetryAfter = time.Millisecond
+func waitForHanded(t *testing.T, out *lockedBuffer, count int) (ids []string, kept []int64) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		ids, kept = handedOn(t, out)
+		if len(ids) >= count {
+			return ids, kept
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("handed on %v, want %d", ids, count)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestAnUnsavedLiveEventIsHandedOnAgainForAsLongAsTheRunLives(t *testing.T) {
+	eventRetryAfter = time.Microsecond
 	t.Cleanup(func() { eventRetryAfter = 30 * time.Second })
 	e, out := eventEngine(t, filepath.Join(t.TempDir(), "private.db"))
 	e.handleReporting(readReceipt("A1"))
-	_, kept := handedOn(t, out)
-	for handed := 1; handed <= eventRetries; handed++ {
+	for handed := 1; handed <= 12; handed++ {
+		_, kept := waitForHanded(t, out, handed)
 		e.eventSaved(kept[0], false)
-		deadline := time.Now().Add(5 * time.Second)
-		for ids, _ := handedOn(t, out); len(ids) != handed+1; ids, _ = handedOn(t, out) {
-			if time.Now().After(deadline) {
-				t.Fatalf("handed on %d times after %d failures", len(ids), handed)
-			}
-			time.Sleep(time.Millisecond)
+	}
+	waitForHanded(t, out, 13)
+}
+
+func TestTheWaitBeforeARetryGrowsToAnHour(t *testing.T) {
+	for attempts, want := range map[int]time.Duration{1: 30 * time.Second, 2: time.Minute, 7: 32 * time.Minute,
+		8: time.Hour, 5000: time.Hour} {
+		if got := eventRetryWait(attempts); got != want {
+			t.Errorf("after %d failures waits %s, want %s", attempts, got, want)
 		}
 	}
+}
+
+func TestAStoredEventFollowsAnEarlierOneAboutTheSameMessageThatIsRetried(t *testing.T) {
+	eventRetryAfter = time.Millisecond
+	t.Cleanup(func() { eventRetryAfter = 30 * time.Second })
+	e, out := eventEngine(t, filepath.Join(t.TempDir(), "private.db"))
+	chat := "100000000000002@lid"
+	e.emit(eventLine("message", waMessage{ID: "M1", Chat: chat}))
+	e.emit(deletedLine(chat, "M1"))
+	e.emit(deletedLine(chat, "M2"))
+	_, kept := handedOn(t, out)
+	e.eventSaved(kept[1], true)
+	e.eventSaved(kept[2], true)
 	e.eventSaved(kept[0], false)
-	time.Sleep(50 * time.Millisecond)
-	if ids, _ := handedOn(t, out); len(ids) != eventRetries+1 {
-		t.Errorf("handed on %d times, want the retries to stop", len(ids))
+
+	if _, again := waitForHanded(t, out, 5); !slices.Equal(again[3:], []int64{kept[0], kept[1]}) {
+		t.Fatalf("handed on %v again, want the message and then its deletion", again[3:])
 	}
-	if waiting, _ := e.events.waiting(context.Background(), 0); len(waiting) != 1 {
-		t.Error("the event does not wait for the next run")
+	e.eventSaved(kept[1], true)
+	e.eventSaved(kept[0], true)
+	if waiting, err := e.events.waiting(context.Background(), 0); err != nil || len(waiting) != 0 {
+		t.Errorf("still waits: %v, %v", waiting, err)
+	}
+}
+
+func TestEachKindOfLiveEventNamesItsMessage(t *testing.T) {
+	const chat = "100000000000002@lid"
+	for _, line := range []map[string]any{
+		eventLine("message", waMessage{ID: "M1", Chat: chat}), eventLine("edit", waMessage{ID: "M1", Chat: chat}),
+		eventLine("vote", waVote{Chat: chat, Message: "M1"}), eventLine("reaction", waReaction{Chat: chat, Message: "M1"}),
+		eventLine("receipt", waReceipt{Chat: chat, ID: "M1"}), deletedLine(chat, "M1"), starredLine(chat, "M1", true),
+	} {
+		text, _ := json.Marshal(line)
+		if about, err := aboutOf(text); err != nil || about != chat+" M1" {
+			t.Errorf("%s is about %q, %v", line["event"], about, err)
+		}
 	}
 }
 
@@ -120,20 +167,30 @@ func TestALiveEventSavedWhileTheEngineStopsIsNotHandedOnAgain(t *testing.T) {
 	}
 }
 
-func TestALiveEventOlderThanWhatsAppKeepsOneOrFromAnotherLinkIsDropped(t *testing.T) {
+func TestAnOldLiveEventIsTriedOnceMoreBeforeItIsDropped(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "private.db")
 	e, _ := eventEngine(t, path)
-	e.handleReporting(readReceipt("OLD", "NEW"))
-	if _, err := e.events.db.Exec(`UPDATE wa_live_events SET received_at = ? WHERE id = 1`,
+	e.handleReporting(readReceipt("OLD"))
+	if _, err := e.events.db.Exec(`UPDATE wa_live_events SET received_at = ?`,
 		time.Now().Add(-eventsKeptFor-time.Hour).Unix()); err != nil {
 		t.Fatal(err)
 	}
 	next, out := eventEngine(t, path)
 	next.replayEvents(0)
-	if ids, _ := handedOn(t, out); !slices.Equal(ids, []string{"NEW"}) {
-		t.Errorf("handed on %v", ids)
+	ids, kept := handedOn(t, out)
+	if !slices.Equal(ids, []string{"OLD"}) {
+		t.Fatalf("handed on %v", ids)
 	}
-	relinked, err := openLiveEvents(context.Background(), next.events.db, true)
+	next.eventSaved(kept[0], false)
+	if waiting, _ := next.events.waiting(context.Background(), 0); len(waiting) != 0 {
+		t.Error("an old event the CLI cannot store is still kept")
+	}
+}
+
+func TestANewLinkDropsTheOldLinksLiveEvents(t *testing.T) {
+	e, _ := eventEngine(t, filepath.Join(t.TempDir(), "private.db"))
+	e.handleReporting(readReceipt("A1"))
+	relinked, err := openLiveEvents(context.Background(), e.events.db, true)
 	if err != nil {
 		t.Fatal(err)
 	}
