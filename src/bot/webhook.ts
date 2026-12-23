@@ -59,6 +59,7 @@ interface Status {
   recipient_id?: string
   recipient_user_id?: string
   recipient_type?: string
+  errors?: { code?: number; title?: string; message?: string; error_data?: { details?: string } }[]
 }
 
 interface Value {
@@ -175,7 +176,7 @@ export const peopleOf = (body: Uint8Array): KnownPerson[] => {
   return [...people.values()]
 }
 
-/** One delivery's events; `statuses[]` become receipts (delivered, read) and `other` notices (sent, failed). */
+/** One delivery's events; `statuses[]` become receipts (delivered, read, played) and `other` notices (sent, failed). */
 export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
   const events: BotEvent[] = []
   for (const entry of payloadOf(body).entry ?? [])
@@ -191,8 +192,24 @@ export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
         const contact = contactOf(message, value.contacts)
         const update = { id: message.id, kind: message.type ?? "message" }
         if (message.type === "reaction") {
-          const chat = chatOf(message.from_user_id ?? contact?.user_id, message.from ?? contact?.wa_id) ?? null
-          events.push({ event: "other", type: "reaction", chatId: chat, update })
+          const { chatId, senderId, senderName, timestamp } = messageOf(message, contact, phoneNumberId)
+          const target = message.reaction?.message_id
+          if (target && senderId)
+            events.push({
+              event: "person_reaction",
+              chatId,
+              chatTitle: null,
+              messageId: target,
+              reaction: {
+                person: { id: senderId, name: senderName, username: null },
+                own: false,
+                // Meta leaves the emoji out when the person takes the reaction back.
+                reaction: message.reaction?.emoji || null,
+                reactedAt: timestamp,
+              },
+              update,
+            })
+          else events.push({ event: "other", type: "reaction", chatId, update })
           continue
         }
         events.push({
@@ -205,17 +222,35 @@ export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
         if (!status.id || !status.status) continue
         const chat = chatOf(status.recipient_user_id, status.recipient_id) ?? ""
         const update = { id: `${status.id}:${status.status}`, kind: `status:${status.status}` }
-        if (status.status === "delivered" || status.status === "read")
+        // `played` is a voice note listened to, which the store counts as read.
+        const delivery = status.status === "played" ? "read" : status.status
+        if (delivery === "delivered" || delivery === "read")
           events.push({
             event: "delivery",
             chatId: chat,
             chatTitle: null,
             messageId: status.id,
-            delivery: status.status,
+            delivery,
             at: iso(status.timestamp),
             update,
           })
-        else events.push({ event: "other", type: `status:${status.status}`, chatId: chat || null, update })
+        else
+          events.push({
+            event: "other",
+            type: `status:${status.status}`,
+            chatId: chat || null,
+            messageId: status.id,
+            ...(status.errors?.length
+              ? {
+                  errors: status.errors.map(({ code, title, message, error_data }) => ({
+                    code: code ?? null,
+                    title: title ?? message ?? null,
+                    details: error_data?.details ?? null,
+                  })),
+                }
+              : {}),
+            update,
+          })
       }
     }
   return events
