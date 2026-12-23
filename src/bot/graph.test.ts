@@ -77,6 +77,35 @@ describe("the Graph transport", () => {
     await expect(transport(slow, { timeoutMs: 20 }).graph.call(read)).rejects.toMatchObject({ code: "timeout" })
   })
 
+  it.each([
+    { answer: "a gateway's page", body: "<html>", status: 504 },
+    { answer: "Meta's own failure", body: JSON.stringify({ error: { code: 131000, message: "wrong" } }), status: 500 },
+  ])("calls a write unknown and a read unavailable after $answer", async ({ body, status }) => {
+    const { graph, events } = transport(async () => new Response(body, { status }))
+    await expect(graph.call(write)).rejects.toMatchObject({ code: "outcome_unknown", details: { retryable: false } })
+    expect(events.at(-1)).toMatchObject({ status, errorCode: "outcome_unknown" })
+    await expect(graph.call(read)).rejects.toMatchObject({ code: "provider_unavailable" })
+  })
+
+  it("keeps a rate limit a refusal, whatever status carries it", async () => {
+    const { graph } = transport(async () => new Response(JSON.stringify({ error: { code: 130429 } }), { status: 500 }))
+    await expect(graph.call(write)).rejects.toMatchObject({ code: "rate_limited" })
+  })
+
+  it("names a file cut off on its way, and records the answer", async () => {
+    const cut = new ReadableStream({
+      start: (stream) => {
+        stream.enqueue(new Uint8Array([1]))
+        stream.error(new TypeError("terminated"))
+      },
+    })
+    const { graph, events } = transport(async () => new Response(cut))
+    await expect(graph.download("https://media.example/file", "downloadMedia")).rejects.toMatchObject({
+      code: "network_error",
+    })
+    expect(events.map((one) => one.errorCode ?? one.event)).toEqual(["request", "network_error"])
+  })
+
   it("says a stopped command was cancelled", async () => {
     const stop = new AbortController()
     stop.abort()

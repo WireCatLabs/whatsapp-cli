@@ -74,7 +74,8 @@ export const uploadMedia = async (
     endpoint: "/:id/media",
     method: "POST",
     form,
-    reads: false,
+    // Nobody sees an upload: one that fails has sent no message, and may be repeated.
+    reads: true,
     operation: "uploadMedia",
   })) as { id?: string }
   if (!answer.id) throw new CliError("invalid_response", "Meta took the file but named no media id")

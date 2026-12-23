@@ -260,6 +260,30 @@ describe("wa <profile> bot", () => {
     expect(readFileSync(output, "utf8")).toBe('"bytes"')
   })
 
+  it("**never writes over a file** with a received one, and asks Meta for nothing", async () => {
+    const output = join(tmpdir(), "mine.jpg")
+    writeFileSync(output, "mine")
+    const refused = await wa(["cloudtest", "bot", "media", "download", "300000000000003", "--output", output])
+
+    expect(refused.code).toBe(2)
+    expect(refused.stderr).toContain("already exists")
+    expect(readFileSync(output, "utf8")).toBe("mine")
+    expect(seen).toEqual([])
+  })
+
+  it.each([
+    { fails: "/messages", code: "outcome_unknown" },
+    { fails: "/media", code: "provider_unavailable" },
+  ])("**says a send may have gone only when the message left**: $fails fails", async ({ fails, code }) => {
+    answer = (url) =>
+      url.pathname.endsWith(fails) ? { status: 503, body: {} } : { status: 200, body: { id: "300000000000004" } }
+    const photo = join(tmpdir(), "receipt.jpg")
+    writeFileSync(photo, "jpeg bytes")
+    const sent = await wa(["cloudtest", "bot", "messages", "send", "70000000001", "x", "--file", photo, "--json"])
+
+    expect(JSON.parse(sent.stderr).error.code).toBe(code)
+  })
+
   it("**uploads a file once, then sends it by media id** with the text as its caption", async () => {
     answer = (url) =>
       url.pathname.endsWith("/media")

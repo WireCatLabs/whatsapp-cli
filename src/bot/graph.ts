@@ -31,7 +31,7 @@ export interface GraphCall {
   json?: string
   /** A multipart or form body; `fetch` sets its content type. */
   form?: FormData | URLSearchParams
-  /** `false` for a write: one that got no answer is `outcome_unknown`, never retried. */
+  /** `false` for a write: one that got no answer, or a server failure for one, is `outcome_unknown`, never retried. */
   reads: boolean
   /** What the call is, for a trace line and an error: the operation id. */
   operation: string
@@ -131,19 +131,25 @@ export class GraphTransport {
     try {
       body = text === "" ? {} : JSON.parse(text)
     } catch {
-      events?.({ ...answered, outcome: "error", errorCode: "invalid_response" })
-      throw new CliError("invalid_response", `Meta answered ${call.operation} with something that is not JSON`, {
-        operation: call.operation,
-        status: response.status,
-      })
+      // A gateway's 502 or 504 is an HTML page, and Meta may have carried out the write behind it.
+      const failure =
+        response.status >= 500
+          ? unavailable(call, refusalOf(call.operation, {}, response.status))
+          : new CliError("invalid_response", `Meta answered ${call.operation} with something that is not JSON`, {
+              operation: call.operation,
+              status: response.status,
+            })
+      events?.({ ...answered, outcome: "error", errorCode: failure.code })
+      throw failure
     }
     if (response.ok) {
       events?.({ ...answered, outcome: "ok" })
       return body
     }
-    const refusal = refusalOf(call.operation, (body as { error?: GraphError }).error ?? {}, response.status, [
-      this.#options.token,
-    ])
+    const refusal = unavailable(
+      call,
+      refusalOf(call.operation, (body as { error?: GraphError }).error ?? {}, response.status, [this.#options.token]),
+    )
     events?.({ ...answered, outcome: "error", errorCode: refusal.code })
     throw refusal
   }
@@ -161,6 +167,7 @@ export class GraphTransport {
     const timeoutMs = this.#options.timeoutMs ?? DEFAULT_TIMEOUT_MS
     const deadline = AbortSignal.timeout(timeoutMs)
     let response: Response
+    let bytes = new Uint8Array()
     try {
       // Meta picks the media host in its signed answer, so the download may reach that one host and nothing else.
       response = await this.#guarded([url.hostname])(url.toString(), {
@@ -168,6 +175,7 @@ export class GraphTransport {
         headers: { Authorization: `Bearer ${this.#options.token}` },
         signal: AbortSignal.any([deadline, ...(this.#options.signal ? [this.#options.signal] : [])]),
       })
+      if (response.ok) bytes = new Uint8Array(await response.arrayBuffer())
     } catch {
       const failure = this.#unanswered({ operation, reads: true }, deadline, timeoutMs)
       events?.({
@@ -197,7 +205,6 @@ export class GraphTransport {
       })
       throw failure
     }
-    const bytes = new Uint8Array(await response.arrayBuffer())
     events?.({
       event: "response",
       operation,
@@ -228,6 +235,16 @@ export class GraphTransport {
     )
   }
 }
+
+/** A server failure may come after the write was made; only a refusal says it was not (WC-LIFE-9). */
+const unavailable = ({ reads, operation }: Pick<GraphCall, "operation" | "reads">, refusal: CliError): CliError =>
+  reads || refusal.code !== "provider_unavailable"
+    ? refusal
+    : new CliError(
+        "outcome_unknown",
+        `Meta failed on ${operation}; it may or may not have carried it out — check before repeating it`,
+        { ...refusal.details, retryable: false },
+      )
 
 /** Meta's code first where it is specific, then the HTTP status. */
 export const refusalOf = (operation: string, error: GraphError, status: number, secrets: string[] = []): CliError => {

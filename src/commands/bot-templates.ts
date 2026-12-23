@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs"
+import { existsSync, writeFileSync } from "node:fs"
 import { CliError } from "@wirecat/cli-base"
 import { annotate } from "@wirecat/cli-base/commands"
 import { type QueryRegistry, queryFieldsOf } from "@wirecat/cli-base/query"
@@ -165,6 +165,18 @@ export const botTemplatesCommand = (): Command => {
   return command
 }
 
+const taken = (path: string) =>
+  new CliError("validation_error", `${path} already exists; give --output a new name, or remove the file first`)
+
+const saveNew = (path: string, bytes: Uint8Array) => {
+  try {
+    writeFileSync(path, bytes, { mode: 0o600, flag: "wx" })
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? String(error.code) : "unknown"
+    throw code === "EEXIST" ? taken(path) : new CliError("validation_error", `${path} cannot be written: ${code}`)
+  }
+}
+
 /** `bot media`: a file a person sent, by the media id `bot watch` kept. */
 export const botMediaCommand = (): Command => {
   const command = new Command("media").description("files people sent to the number")
@@ -181,6 +193,7 @@ export const botMediaCommand = (): Command => {
       const { graph } = graphOf(this, context)
       const { output } = this.opts<{ output: string }>()
       if (!/^\d+$/.test(mediaId)) throw new CliError("validation_error", "a media id is digits")
+      if (existsSync(output)) throw taken(output)
       await context.run(async (events) => {
         const client = graph(events)
         const media = (await client.call({
@@ -192,7 +205,7 @@ export const botMediaCommand = (): Command => {
         })) as { url?: string; mime_type?: string; file_size?: number }
         if (!media.url) throw new CliError("invalid_response", "Meta named no address for the file")
         const file = await client.download(media.url, "downloadMedia")
-        writeFileSync(output, file.bytes, { mode: 0o600 })
+        saveNew(output, file.bytes)
         renderAnswer(
           this,
           context,
