@@ -248,7 +248,7 @@ export const groupAdapter = ({ engine, resolve, translated, wroteTo, onDisk }: G
         if (!isCliError(error)) throw error
         throw new CliError(
           error.code,
-          `the photo was ${removePhoto === true ? "removed" : "set"}, the rest of the change was not: ${error.message}`,
+          `the photo was ${removePhoto === true ? "removed" : "set"}, not all of the rest was changed: ${error.message}`,
           error.details,
         )
       }

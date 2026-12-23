@@ -1,5 +1,5 @@
 import { CliError } from "@wirecat/cli-base"
-import { type BotChatRef, type BotSendOptions, type Message, uploadBlob } from "@wirecat/cli-core"
+import { type Attachment, type BotChatRef, type BotSendOptions, type Message, uploadBlob } from "@wirecat/cli-core"
 import type { GraphTransport } from "./graph.js"
 import { mimeOf } from "./mime.js"
 
@@ -31,13 +31,22 @@ const kindOf = (upload: { kind: string; asFile?: true }, mime: string): Kind => 
   return "document"
 }
 
-const sentMessage = (
-  id: string,
-  chat: BotChatRef,
-  sender: string,
-  text: string,
-  replyTo: string | undefined,
-): Message => ({
+/** A message the bot sent, for the local copy: Meta answers a send with its id alone. */
+export const sentMessage = ({
+  id,
+  chat,
+  sender,
+  text,
+  replyTo,
+  attachments = [],
+}: {
+  id: string
+  chat: BotChatRef
+  sender: string
+  text: string
+  replyTo?: string | undefined
+  attachments?: Attachment[]
+}): Message => ({
   id,
   chatId: chat,
   senderId: sender,
@@ -46,16 +55,24 @@ const sentMessage = (
   editedAt: null,
   text,
   outgoing: true,
-  attachments: [],
+  attachments,
   replyTo: null,
   ...(replyTo ? { replyToId: replyTo } : {}),
   forwardedFrom: null,
   reactions: null,
 })
 
-const firstId = (answer: unknown): string => {
+export const firstId = (answer: unknown): string => {
   const id = (answer as { messages?: { id?: string }[] }).messages?.[0]?.id
-  if (!id) throw new CliError("invalid_response", "Meta accepted the message but named no message id")
+  if (!id)
+    throw new CliError(
+      "outcome_unknown",
+      "Meta took the message but named no id; look for it before sending it again",
+      {
+        operation: "sendMessage",
+        retryable: false,
+      },
+    )
   return id
 }
 
@@ -74,11 +91,36 @@ export const uploadMedia = async (
     endpoint: "/:id/media",
     method: "POST",
     form,
-    reads: false,
+    // Nobody sees an upload: one that fails has sent no message, and may be repeated.
+    reads: true,
     operation: "uploadMedia",
   })) as { id?: string }
   if (!answer.id) throw new CliError("invalid_response", "Meta took the file but named no media id")
   return answer.id
+}
+
+const PLAIN_TEXT = "WhatsApp formats with its own *bold* and _italic_ marks in the text; send it as plain text"
+
+/** `true` is sent, a string is the refusal: an option left out of the message would look sent. */
+const SEND_OPTIONS: Record<keyof BotSendOptions, true | string> = {
+  replyTo: true,
+  attachments: true,
+  silent: "WhatsApp has no silent message; send it without --silent",
+  markup: PLAIN_TEXT,
+  formatting: PLAIN_TEXT,
+  html: PLAIN_TEXT,
+  buttons:
+    "wa does not send buttons yet; send it without --button, or as an interactive message with `bot api send-message`",
+}
+
+const KEPT_AS: Record<Kind, string> = { image: "photo", video: "video", audio: "audio", document: "file" }
+
+const refuseUnsendable = (options: BotSendOptions) => {
+  for (const [name, answer] of Object.entries(SEND_OPTIONS)) {
+    const value = options[name as keyof BotSendOptions]
+    const given = Array.isArray(value) ? value.length > 0 : Boolean(value)
+    if (given && answer !== true) throw new CliError("validation_error", answer)
+  }
 }
 
 export interface SendContext {
@@ -90,8 +132,8 @@ export interface SendContext {
 }
 
 /**
- * Text, a reply, and files by upload, one message each: Meta carries one media item per message, with the text as
- * the first one's caption. A free-form send more than 24 hours after the person last wrote is refused here, before
+ * Text or one file, as one message: a second one refused after the first went would read as nothing sent, and sending
+ * again would double the first. A free-form send more than 24 hours after the person last wrote is refused here, before
  * it leaves — only a template may go then.
  */
 export const sendMessage = async (
@@ -100,6 +142,13 @@ export const sendMessage = async (
   text: string,
   options: BotSendOptions,
 ): Promise<Message> => {
+  refuseUnsendable(options)
+  const [upload, another] = options.attachments ?? []
+  if (another)
+    throw new CliError("validation_error", "WhatsApp carries one file in a message; send each file on its own")
+  if (!upload && !text.trim()) throw new CliError("validation_error", "nothing to send")
+  if (upload && text.trim() && kindOf(upload, mimeOf(upload.name)) === "audio")
+    throw new CliError("validation_error", "WhatsApp carries no text with audio; send the text as its own message")
   const address = addressOf(chat)
   const last = await context.lastInbound?.(chat)
   const now = (context.now ?? (() => new Date()))()
@@ -108,12 +157,6 @@ export const sendMessage = async (
       "validation_error",
       "more than 24 hours since they last wrote: WhatsApp takes only a template now — `bot templates send`",
       { reason: "whatsapp.window_closed" },
-    )
-  if (options.silent) throw new CliError("validation_error", "WhatsApp has no silent message; send it without --silent")
-  if (options.markup?.length || options.formatting?.length || options.html)
-    throw new CliError(
-      "validation_error",
-      "WhatsApp formats with its own *bold* and _italic_ marks in the text; send it as plain text",
     )
   const base = {
     messaging_product: "whatsapp",
@@ -132,34 +175,26 @@ export const sendMessage = async (
         operation: "sendMessage",
       }),
     )
-  const files = options.attachments ?? []
-  if (files.length === 0) {
-    if (!text.trim()) throw new CliError("validation_error", "nothing to send")
-    return sentMessage(
-      await send({ type: "text", text: { body: text, preview_url: false } }),
-      chat,
-      context.phoneNumberId,
-      text,
-      options.replyTo,
-    )
-  }
-  let first: string | undefined
-  const [lead] = files
-  const captioned = lead !== undefined && kindOf(lead, mimeOf(lead.name)) !== "audio"
-  if (text.trim() && !captioned) first = await send({ type: "text", text: { body: text, preview_url: false } })
-  for (const [index, upload] of files.entries()) {
-    const type = mimeOf(upload.name)
-    const kind = kindOf(upload, type)
-    const media = await uploadMedia(context.graph, context.phoneNumberId, {
-      blob: await uploadBlob(upload.source, type),
-      name: upload.name,
-      type,
-    })
-    const caption = index === 0 && captioned && text.trim() ? { caption: text } : {}
-    const named = kind === "document" ? { filename: upload.name } : {}
-    const id = await send({ type: kind, [kind]: { id: media, ...caption, ...named } })
-    first ??= id
-  }
-  if (!first) throw new CliError("invalid_response", "Meta named no message id")
-  return sentMessage(first, chat, context.phoneNumberId, text, options.replyTo)
+  const sent = { chat, sender: context.phoneNumberId, text, replyTo: options.replyTo }
+  if (!upload)
+    return sentMessage({ ...sent, id: await send({ type: "text", text: { body: text, preview_url: false } }) })
+  const type = mimeOf(upload.name)
+  const kind = kindOf(upload, type)
+  const blob = await uploadBlob(upload.source, type)
+  const media = await uploadMedia(context.graph, context.phoneNumberId, { blob, name: upload.name, type })
+  const caption = text.trim() ? { caption: text } : {}
+  const named = kind === "document" ? { filename: upload.name } : {}
+  return sentMessage({
+    ...sent,
+    id: await send({ type: kind, [kind]: { id: media, ...caption, ...named } }),
+    attachments: [
+      {
+        kind: upload.kind === "voice" ? "voice" : KEPT_AS[kind],
+        name: upload.name,
+        mime: type,
+        size: blob.size,
+        providerRef: { mediaId: media },
+      },
+    ],
+  })
 }

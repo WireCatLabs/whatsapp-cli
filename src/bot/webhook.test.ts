@@ -104,19 +104,108 @@ describe("Meta's webhook deliveries", () => {
     expect(byUserId[0]).toMatchObject({ message: { chatId: "user:900000000000009" } })
   })
 
+  it("**names the chat by the phone number whenever Meta gives one**, beside the user id every delivery carries", () => {
+    const [text, reaction, receipt] = decodeDelivery(
+      delivery({
+        metadata,
+        contacts: [{ profile: { name: "Ann" }, wa_id: "70000000001", user_id: "US.13491208655302741918" }],
+        messages: [
+          {
+            from: "70000000001",
+            from_user_id: "US.13491208655302741918",
+            id: "wamid.K",
+            timestamp: "1761200000",
+            type: "text",
+            text: { body: "hi" },
+          },
+          {
+            from: "70000000001",
+            from_user_id: "US.13491208655302741918",
+            id: "wamid.L",
+            timestamp: "1761200001",
+            type: "reaction",
+            reaction: { message_id: "wamid.D", emoji: "👍" },
+          },
+        ],
+        statuses: [
+          {
+            id: "wamid.D",
+            status: "read",
+            timestamp: "1761200003",
+            recipient_id: "70000000001",
+            recipient_user_id: "US.13491208655302741918",
+          },
+        ],
+      }),
+    )
+    expect(text).toMatchObject({
+      message: { chatId: "70000000001", senderId: "user:US.13491208655302741918", senderName: "Ann" },
+    })
+    expect(reaction).toMatchObject({ chatId: "70000000001" })
+    expect(receipt).toMatchObject({ chatId: "70000000001" })
+  })
+
+  it("never files a message under another person of the same delivery", () => {
+    const events = decodeDelivery(
+      delivery({
+        metadata,
+        contacts: [
+          { profile: { name: "Ann" }, wa_id: "70000000001", user_id: "US.1" },
+          { profile: { name: "Bea" }, user_id: "US.2" },
+        ],
+        messages: [
+          { from_user_id: "US.2", id: "wamid.M", timestamp: "1", type: "text", text: { body: "from Bea" } },
+          { from_user_id: "US.3", id: "wamid.N", timestamp: "2", type: "text", text: { body: "from a stranger" } },
+        ],
+      }),
+    )
+    expect(events).toMatchObject([
+      { message: { chatId: "user:US.2", senderName: "Bea" } },
+      { message: { chatId: "user:US.3", senderName: null } },
+    ])
+  })
+
   it("keeps delivery statuses: delivered and read as receipts, sent and failed as notices", () => {
     const events = decodeDelivery(
       delivery({
         metadata,
         statuses: [
           { id: "wamid.D", status: "delivered", timestamp: "1761200003", recipient_id: "70000000001" },
-          { id: "wamid.D", status: "failed", timestamp: "1761200004", recipient_id: "70000000001" },
+          { id: "wamid.D", status: "played", timestamp: "1761200004", recipient_id: "70000000001" },
+          {
+            id: "wamid.F",
+            status: "failed",
+            timestamp: "1761200004",
+            recipient_id: "70000000001",
+            errors: [
+              {
+                code: 131047,
+                title: "Re-engagement message",
+                message: "Re-engagement message",
+                error_data: { details: "More than 24 hours have passed since the recipient last replied" },
+                href: "https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes/",
+              },
+            ],
+          },
         ],
       }),
     )
     expect(events).toMatchObject([
       { event: "delivery", messageId: "wamid.D", delivery: "delivered", update: { id: "wamid.D:delivered" } },
-      { event: "other", type: "status:failed", chatId: "70000000001" },
+      { event: "delivery", messageId: "wamid.D", delivery: "read", update: { id: "wamid.D:played" } },
+      {
+        event: "other",
+        type: "status:failed",
+        chatId: "70000000001",
+        messageId: "wamid.F",
+        errors: [
+          {
+            code: 131047,
+            title: "Re-engagement message",
+            details: "More than 24 hours have passed since the recipient last replied",
+          },
+        ],
+      },
     ])
   })
 
@@ -167,8 +256,16 @@ describe("the rest of a delivery", () => {
                       {
                         from: "70000000001",
                         id: "wamid.J",
+                        timestamp: "6",
                         type: "reaction",
                         reaction: { emoji: "👍", message_id: "wamid.E" },
+                      },
+                      {
+                        from: "70000000001",
+                        id: "wamid.O",
+                        timestamp: "7",
+                        type: "reaction",
+                        reaction: { message_id: "wamid.E" },
                       },
                       { from: "70000000001", type: "text" },
                     ],
@@ -186,10 +283,17 @@ describe("the rest of a delivery", () => {
       { message: { text: "Size M" } },
       { message: { text: "", attachments: [{ kind: "file", name: "terms.pdf" }] } },
       { message: { text: "Shop, Main St 1" } },
-      { message: { text: "" } },
-      { event: "other", type: "reaction", chatId: "70000000001", update: { id: "wamid.J" } },
+      { message: { text: "[unsupported]" } },
+      {
+        event: "person_reaction",
+        chatId: "70000000001",
+        messageId: "wamid.E",
+        reaction: { person: { id: "70000000001" }, own: false, reaction: "👍", reactedAt: "1970-01-01T00:00:06.000Z" },
+        update: { id: "wamid.J" },
+      },
+      { event: "person_reaction", messageId: "wamid.E", reaction: { reaction: null }, update: { id: "wamid.O" } },
     ])
-    expect(events).toHaveLength(7)
+    expect(events).toHaveLength(8)
   })
 
   it("answers nothing to a request that is not a handshake", () => {

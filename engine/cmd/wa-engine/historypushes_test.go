@@ -1,13 +1,18 @@
 package main
 
 import (
+	"compress/zlib"
 	"context"
-	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
 	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/proto/waHistorySync"
 	"go.mau.fi/whatsmeow/types/events"
@@ -114,20 +119,71 @@ func TestAPushAnnouncedAgainIsDownloadedOnce(t *testing.T) {
 	}
 }
 
-func TestAPushWhoseDownloadKeepsFailingIsGivenUp(t *testing.T) {
-	e, _ := pushEngine(t, filepath.Join(t.TempDir(), "private.db"), true, func() error { return errors.New("gone") })
+func TestOnlyAPushWhoseFileIsLostIsGivenUp(t *testing.T) {
+	cases := []struct {
+		name    string
+		err     error
+		givenUp bool
+	}{
+		{"no such host", &net.DNSError{Err: "no such host", Name: "mmg.whatsapp.net", IsTemporary: true}, false},
+		{"not connected", whatsmeow.ErrNotConnected, false},
+		{"a 503", whatsmeow.DownloadHTTPError{Response: &http.Response{StatusCode: 503}}, false},
+		{"a proxy's own page", whatsmeow.ErrInvalidMediaEncSHA256, false},
+		{"a cut answer", io.ErrUnexpectedEOF, false},
+		{"refused", whatsmeow.ErrMediaDownloadFailedWith403, true},
+		{"not found", whatsmeow.ErrMediaDownloadFailedWith404, true},
+		{"gone", whatsmeow.ErrMediaDownloadFailedWith410, true},
+		{"damaged inside", whatsmeow.ErrInvalidMediaSHA256, true},
+		{"not compressed", zlib.ErrHeader, true},
+		{"not a history", proto.Error, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e, _ := pushEngine(t, filepath.Join(t.TempDir(), "private.db"), true, func() error {
+				return fmt.Errorf("failed to download: %w", tc.err)
+			})
+			e.historyPush("PUSH1", fullChunk(1))
+			for range pushAttempts {
+				e.downloads.settled(time.Second)
+				e.replayHistoryPushes()
+			}
+			e.downloads.settled(time.Second)
+			_, failed, _ := pushRow(t, e, "PUSH1")
+			if failed != tc.givenUp || (len(e.pushes.waiting(context.Background())) == 0) != tc.givenUp {
+				t.Fatalf("given up=%v, want %v", failed, tc.givenUp)
+			}
+		})
+	}
+}
+
+func TestAPushIsDownloadedOnceTheMediaHostAnswersAgain(t *testing.T) {
+	saved := pushRetryAfter
+	t.Cleanup(func() { pushRetryAfter = saved })
+	pushRetryAfter = time.Millisecond
+	var tries atomic.Int32
+	e, delivered := pushEngine(t, filepath.Join(t.TempDir(), "private.db"), true, func() error {
+		if tries.Add(1) <= pushAttempts+1 {
+			return &net.DNSError{Err: "no such host", IsTemporary: true}
+		}
+		return nil
+	})
 	e.historyPush("PUSH1", fullChunk(1))
-	for range pushAttempts - 1 {
-		e.downloads.settled(time.Second)
-		e.replayHistoryPushes()
+	for deadline := time.Now().Add(5 * time.Second); delivered.Load() == 0 && time.Now().Before(deadline); {
+		time.Sleep(time.Millisecond)
 	}
+	if delivered.Load() != 1 {
+		t.Fatalf("handed on %d times after %d tries, want 1", delivered.Load(), tries.Load())
+	}
+}
+
+func TestAPushTheCLICouldNotStoreIsHandedOnAtTheNextConnection(t *testing.T) {
+	e, delivered := pushEngine(t, filepath.Join(t.TempDir(), "private.db"), true, func() error { return nil })
+	e.historyPush("PUSH1", fullChunk(1))
 	e.downloads.settled(time.Second)
-	_, failed, attempts := pushRow(t, e, "PUSH1")
-	if !failed || attempts != pushAttempts {
-		t.Fatalf("failed=%v after %d attempts, want given up after %d", failed, attempts, pushAttempts)
-	}
-	if len(e.pushes.waiting(context.Background())) != 0 {
-		t.Fatal("a given-up push still waits")
+	e.historySaved("PUSH1", false)
+	e.replayHistoryPushes()
+	if !e.downloads.settled(time.Second) || delivered.Load() != 2 {
+		t.Fatalf("handed on %d times, want 2", delivered.Load())
 	}
 }
 

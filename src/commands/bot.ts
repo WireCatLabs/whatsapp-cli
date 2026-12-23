@@ -29,6 +29,7 @@ import { operations } from "../bot/generated/manifest.js"
 import { schemas } from "../bot/generated/schemas.js"
 import { type GraphCall, GraphTransport } from "../bot/graph.js"
 import { mimeOf } from "../bot/mime.js"
+import type { PersonChats } from "../bot/webhook.js"
 import { type Environment, SKILL } from "../messenger.js"
 
 export const settingsOf = (command: Command) => {
@@ -58,6 +59,24 @@ const lastInbound = (botId: string) => async (chat: string) => {
   }
 }
 
+/** The local copy's people and chats, for a person Meta names by number once and by user id alone later. */
+const personChats = (botId: string): PersonChats => {
+  const copy = botCopy("whatsapp-bot")
+  const account = copy.accountOf(botId)
+  return {
+    learn: (people) =>
+      copy.read(async (store) => {
+        await store.people.savePeople(
+          account,
+          people.map(({ userId, phone, name }) => ({ id: `user:${userId}`, name, phone })),
+        )
+        for (const { userId, phone } of people) await store.chats.rekeyChat(account, `user:${userId}`, phone)
+      }),
+    chatOf: async (chat) =>
+      chat.startsWith("user:") ? ((await copy.read((store) => store.people.phoneOf(account, chat))) ?? chat) : chat,
+  }
+}
+
 /** What the shared `bot` commands need from wa: a Graph API client for the profile's business number. */
 export const WHATSAPP_BOT: BotMessenger = {
   app: WA,
@@ -65,6 +84,7 @@ export const WHATSAPP_BOT: BotMessenger = {
   name: "WhatsApp",
   identity: true,
   manyWebhooks: false,
+  userChats: true,
   secrets: [
     {
       name: "app-secret",
@@ -95,7 +115,9 @@ export const WHATSAPP_BOT: BotMessenger = {
       keepVerifyToken: (secret) => {
         tokens.writeSecret("verify-token", secret)
       },
-      ...(settings.phoneNumberId ? { lastInbound: lastInbound(settings.phoneNumberId) } : {}),
+      ...(settings.phoneNumberId
+        ? { lastInbound: lastInbound(settings.phoneNumberId), chats: personChats(settings.phoneNumberId) }
+        : {}),
     })
   },
   tokenStore: (command, profile) => storeOf(command, profile),

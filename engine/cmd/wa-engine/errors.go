@@ -62,6 +62,17 @@ func unanswered(err error) bool {
 		errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
+// after is the failure of a later step, with `done` naming what is already on WhatsApp. It copies the refusal, which can
+// be a shared one, and settles a cut write here: refusalFor cannot see whatsmeow's error behind the new words.
+func after(done string, err error) *refusal {
+	refused := *classify(err)
+	if unanswered(err) || errors.Is(err, whatsmeow.ErrNotConnected) {
+		refused = *cutWrite
+	}
+	refused.Message = done + "; " + refused.Message
+	return &refused
+}
+
 // classify puts any error into the contract's closed list, in fixed wording: whatsmeow's own text can carry a JID.
 func classify(err error) *refusal {
 	var reasoned *refusal

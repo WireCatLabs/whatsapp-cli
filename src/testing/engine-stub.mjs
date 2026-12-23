@@ -24,7 +24,7 @@ if (mode === "refuse") {
   process.exit(1)
 }
 say({
-  hello: { protocol: mode === "old" ? 1 : 47, engine: "stub", version: "0", self: mode === "unlinked" ? null : self },
+  hello: { protocol: mode === "old" ? 1 : 48, engine: "stub", version: "0", self: mode === "unlinked" ? null : self },
 })
 process.stderr.write("stub engine diagnostic\n")
 
@@ -222,6 +222,7 @@ createInterface({ input: process.stdin }).on("line", (line) => {
     case "canonicalChat":
       say({ id, ok: fields.jid === "70000000009@s.whatsapp.net" ? "100000000000002@lid" : fields.jid })
       break
+    case "eventSaved":
     case "historySaved":
       say({ id, ok: null })
       break

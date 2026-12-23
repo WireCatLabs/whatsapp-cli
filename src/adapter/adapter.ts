@@ -191,7 +191,8 @@ export const whatsAppAdapter = (
           throw new CliError(
             error.code,
             `deleted ${done.join(", ")}; ${message.id} and any after it were not, or may not have been: ${error.message}`,
-            details,
+            // cli-core takes these out of the local copy.
+            { ...details, deleted: done },
           )
         }
         done.push(message.id)

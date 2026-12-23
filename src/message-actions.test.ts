@@ -406,6 +406,11 @@ describe("wa messages delete", () => {
     expect(error.message).toContain(`deleted ${partlyDeleted.id}; ${partlyRefused.id}`)
     expect(error.retry).toEqual({ safe: false })
     expect(engine?.actions.map((action) => action.key.id)).toEqual([partlyDeleted.id])
+    expect(error.details).toMatchObject({ deleted: [partlyDeleted.id] })
+    const shown = async (id: string) =>
+      (await wa(["actions", "--offline", "messages", "show", seed.dialog, id, "--json"])).stdout
+    expect(await shown(partlyRefused.id)).toContain(partlyRefused.text)
+    expect(await shown(partlyDeleted.id)).not.toContain(partlyDeleted.text)
   })
 
   it("says to keep serve running when WhatsApp has not sent the settings keys yet", async () => {

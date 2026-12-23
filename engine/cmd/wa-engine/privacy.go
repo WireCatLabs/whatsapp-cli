@@ -80,13 +80,15 @@ func (e *engine) setPrivacy(changes []waPrivacyChange) (*waPrivacy, error) {
 			return nil, err
 		}
 	}
-	return e.privacy()
+	now, err := e.privacy()
+	if err != nil {
+		return nil, after("the privacy settings are changed, but could not be read again", err)
+	}
+	return now, nil
 }
 
 func partlyChanged(err error) *refusal {
-	partly := *classify(err)
-	partly.Message += "; the privacy settings sent before it did change (see account privacy show)"
-	return &partly
+	return after("the privacy settings sent before this one did change (see account privacy show)", err)
 }
 
 func checkPrivacy(changes []waPrivacyChange) error {

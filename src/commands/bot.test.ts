@@ -206,6 +206,13 @@ describe("wa <profile> bot", () => {
     expect(JSON.parse(sent.stdout).item).toMatchObject({ id: "wamid.tpl" })
   })
 
+  it("**does not call a template sent** when Meta names no message", async () => {
+    answer = () => ({ status: 200, body: {} })
+    const sent = await wa(["cloudtest", "bot", "templates", "send", "70000000001", "hello_world", "--json"])
+
+    expect(JSON.parse(sent.stderr).error.code).toBe("outcome_unknown")
+  })
+
   it("**lists templates** of the profile's business account", async () => {
     answer = () => ({
       status: 200,
@@ -260,6 +267,30 @@ describe("wa <profile> bot", () => {
     expect(readFileSync(output, "utf8")).toBe('"bytes"')
   })
 
+  it("**never writes over a file** with a received one, and asks Meta for nothing", async () => {
+    const output = join(tmpdir(), "mine.jpg")
+    writeFileSync(output, "mine")
+    const refused = await wa(["cloudtest", "bot", "media", "download", "300000000000003", "--output", output])
+
+    expect(refused.code).toBe(2)
+    expect(refused.stderr).toContain("already exists")
+    expect(readFileSync(output, "utf8")).toBe("mine")
+    expect(seen).toEqual([])
+  })
+
+  it.each([
+    { fails: "/messages", code: "outcome_unknown" },
+    { fails: "/media", code: "provider_unavailable" },
+  ])("**says a send may have gone only when the message left**: $fails fails", async ({ fails, code }) => {
+    answer = (url) =>
+      url.pathname.endsWith(fails) ? { status: 503, body: {} } : { status: 200, body: { id: "300000000000004" } }
+    const photo = join(tmpdir(), "receipt.jpg")
+    writeFileSync(photo, "jpeg bytes")
+    const sent = await wa(["cloudtest", "bot", "messages", "send", "70000000001", "x", "--file", photo, "--json"])
+
+    expect(JSON.parse(sent.stderr).error.code).toBe(code)
+  })
+
   it("**uploads a file once, then sends it by media id** with the text as its caption", async () => {
     answer = (url) =>
       url.pathname.endsWith("/media")
@@ -288,10 +319,44 @@ describe("wa <profile> bot", () => {
     })
   })
 
-  it("**refuses what WhatsApp has no way to send**: a silent message", async () => {
-    const refused = await wa(["cloudtest", "bot", "messages", "send", "70000000001", "psst", "--silent"])
+  it("**keeps what it sent**: a file with its name, and a template by its own", async () => {
+    answer = (url) =>
+      url.pathname.endsWith("/media")
+        ? { status: 200, body: { id: "300000000000004" } }
+        : { status: 200, body: { messages: [{ id: `wamid.kept${seen.length}` }] } }
+    const photo = join(tmpdir(), "receipt.jpg")
+    writeFileSync(photo, "jpeg bytes")
+    await wa(["cloudtest", "bot", "messages", "send", "70000000077", "--file", photo])
+    await wa(["cloudtest", "bot", "templates", "send", "70000000077", "hello_world"])
+    const kept = await wa([
+      "cloudtest",
+      "bot",
+      "messages",
+      "list",
+      "70000000077",
+      "--limit",
+      "5",
+      "--offline",
+      "--json",
+    ])
 
-    expect(refused.code).not.toBe(0)
+    expect(kept.code, kept.stderr).toBe(0)
+    const items: { id: string }[] = JSON.parse(kept.stdout).items
+    expect(items.toSorted((a, b) => a.id.localeCompare(b.id))).toMatchObject([
+      { id: "wamid.kept2", attachments: [{ kind: "photo", name: "receipt.jpg", mime: "image/jpeg", size: 10 }] },
+      { id: "wamid.kept3", text: "[template] hello_world", attachments: [] },
+    ])
+  })
+
+  it.each([
+    { option: ["--silent"], says: "without --silent" },
+    { option: ["--html"], says: "plain text" },
+    { option: ["--button", "Yes=y"], says: "without --button" },
+  ])("**refuses what it does not send**, before anything leaves: $option", async ({ option, says }) => {
+    const refused = await wa(["cloudtest", "bot", "messages", "send", "70000000001", "Ready?", ...option])
+
+    expect(refused.code).toBe(2)
+    expect(refused.stderr).toContain(says)
     expect(seen).toEqual([])
   })
 
@@ -345,6 +410,17 @@ describe("wa <profile> bot", () => {
     expect(JSON.parse(String(seen.filter((one) => one.method === "POST").at(-1)?.body))).toEqual({
       webhook_configuration: { override_callback_uri: "" },
     })
+  })
+
+  it.each([
+    { set: "https://shop.example.ts.net/", state: "another address is set" },
+    { set: undefined, state: "none is set" },
+  ])("**deletes only the webhook it was named**: nothing changes when $state", async ({ set }) => {
+    answer = () => ({ status: 200, body: { webhook_configuration: set ? { phone_number: set } : {} } })
+    const refused = await wa(["cloudtest", "bot", "webhooks", "delete", "https://other.example.ts.net/", "--json"])
+
+    expect(JSON.parse(refused.stderr).error.code).toBe("not_found")
+    expect(seen.filter((one) => one.method === "POST")).toEqual([])
   })
 
   it("**prints the bot's MCP server entry**, which runs `wa <profile> bot mcp serve`", async () => {

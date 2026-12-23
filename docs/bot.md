@@ -27,12 +27,12 @@ no WhatsApp account.
 |---|---|
 | `bot auth set` | Check an access token with Meta, then keep it. Add `--secret app-secret` or `--secret verify-token` for the webhook's two secrets. |
 | `bot me` | The business number the token and `phone_number_id` name. |
-| `bot messages send <chat> <text>` | Send text, a reply (`--reply-to`), or a file (`--file`, `--photo`, `--voice`). There is no silent message, edit or delete. |
-| `bot templates list` | The message templates of your WhatsApp Business Account. |
-| `bot templates send <chat> <name> [language]` | Send an approved template; `--payload` fills its placeholders. `hello_world` is pre-approved on the test number. |
+| `bot messages send <chat> <text>` | Send text, a reply (`--reply-to`), or one file (`--file`, `--photo`, `--voice`); a sound file goes without text. There is no silent message, edit or delete, and `wa` refuses `--button`: send buttons as an interactive message with `bot api send-message`. |
+| `bot templates list` | The message templates of your WhatsApp Business Account, up to 100 at a time; `--cursor` goes on from the page before. |
+| `bot templates send <chat> <name> [language]` | Send an approved template; `--payload` fills its placeholders. `hello_world` is pre-approved on the test number. The local store keeps the template's name, since Meta does not send its text back. |
 | `bot watch --public-url <url>` | Receive messages and delivery receipts as Meta sends them, keep them in the local store and print them. |
-| `bot webhooks set <url>` | Point this number's webhook at an address; `bot webhooks list` and `delete` read and remove it. |
-| `bot media download <id> --output <file>` | Save a file someone sent, by the media id `bot watch --jsonl` printed. |
+| `bot webhooks set <url>` | Point this number's webhook at an address; `bot webhooks list` shows it, and `bot webhooks delete <url>` removes it when it is the address you name. |
+| `bot media download <id> --output <file>` | Save a file someone sent, by the message id `bot watch --jsonl` printed. |
 | `bot api <operation>` | Every Cloud API operation `wa` keeps, generated from Meta's OpenAPI file. |
 | `bot mcp serve` | The bot's commands as MCP tools for an agent. |
 | `bot list` | Every bot profile on this computer that has a token; `--check` asks Meta which number each is. Needs no profile word. |
@@ -40,8 +40,10 @@ no WhatsApp account.
 A bot profile is not one of your accounts: `wa session list` leaves out a name that only a bot uses, and marks a
 name that is your account and a bot too with `bot: true`.
 
-A chat is the person's phone number in digits, such as `70000000001`. Meta names some people only by a
-business-scoped user id; `bot watch` shows that chat as `user:<id>`, and you send to it the same way.
+A chat is the person's phone number in digits, such as `70000000001`. Meta leaves the number out for some people who
+have a WhatsApp username and names them only by a business-scoped user id. `bot watch` then shows and keeps the chat as
+`user:<id>`, such as `user:US.13491208655302741918`, and you send to it the same way. When Meta has given both for one
+person, the chat is the number, and a chat kept as `user:<id>` before moves to it.
 
 **The 24-hour rule.** You can send free text only within 24 hours of the person's last message to the number. After
 that, WhatsApp delivers only a template. When the local store holds the person's last message, `wa` refuses a late

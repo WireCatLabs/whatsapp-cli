@@ -299,7 +299,7 @@ func (e *engine) join(link string) (*waJoined, error) {
 		return &waJoined{Requested: true}, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, after("WhatsApp took the invite, but the group could not be read", err)
 	}
 	// The answer is not stored, so the push is how the store gets the group. cli-core's `chats join` clears a left mark itself.
 	e.pushChats([]waChat{group.Chat})
@@ -354,42 +354,92 @@ func (e *engine) updateGroup(req request) (*waGroup, error) {
 	if err := e.connect(); err != nil {
 		return nil, err
 	}
+	// Read first: a read that fails after the changes would report a finished change as refused.
+	group, err := e.readGroup(jid, true)
+	if err != nil {
+		return nil, err
+	}
+	var steps []groupStep
 	if req.Title != nil {
-		if err := e.client.SetGroupName(e.ctx, jid, *req.Title); err != nil {
-			return nil, err
-		}
+		steps = append(steps, groupStep{"name", func() error { return e.client.SetGroupName(e.ctx, jid, *req.Title) }})
 	}
 	if req.Description != nil {
-		if err := e.client.SetGroupTopic(e.ctx, jid, "", "", *req.Description); err != nil {
-			return nil, err
-		}
+		steps = append(steps, groupStep{"description", func() error {
+			return e.client.SetGroupTopic(e.ctx, jid, "", "", *req.Description)
+		}})
 	}
 	if mode != "" {
-		if err := e.client.SetGroupMemberAddMode(e.ctx, jid, mode); err != nil {
-			return nil, err
-		}
+		steps = append(steps, groupStep{"rule on who adds members", func() error {
+			return e.client.SetGroupMemberAddMode(e.ctx, jid, mode)
+		}})
 	}
 	if req.Approval != nil {
-		if err := e.client.SetGroupJoinApprovalMode(e.ctx, jid, *req.Approval); err != nil {
-			return nil, err
-		}
+		steps = append(steps, groupStep{"join approval", func() error {
+			return e.client.SetGroupJoinApprovalMode(e.ctx, jid, *req.Approval)
+		}})
 	}
 	if req.Announce != nil {
-		if err := e.client.SetGroupAnnounce(e.ctx, jid, *req.Announce); err != nil {
-			return nil, err
-		}
+		steps = append(steps, groupStep{"rule on who sends", func() error {
+			return e.client.SetGroupAnnounce(e.ctx, jid, *req.Announce)
+		}})
 	}
 	if req.Locked != nil {
-		if err := e.client.SetGroupLocked(e.ctx, jid, *req.Locked); err != nil {
-			return nil, err
-		}
+		steps = append(steps, groupStep{"rule on who edits the group", func() error {
+			return e.client.SetGroupLocked(e.ctx, jid, *req.Locked)
+		}})
 	}
 	if req.Ephemeral != nil {
-		if err := e.client.SetDisappearingTimer(e.ctx, jid, timer, time.Time{}); err != nil {
-			return nil, err
-		}
+		steps = append(steps, groupStep{"message timer", func() error {
+			return e.client.SetDisappearingTimer(e.ctx, jid, timer, time.Time{})
+		}})
 	}
-	return e.readGroup(jid, true)
+	if err := takeSteps(steps); err != nil {
+		return nil, err
+	}
+	group.apply(req)
+	return group, nil
+}
+
+// groupStep is one request of a group change; WhatsApp takes each apart, so an earlier one stays when a later fails.
+type groupStep struct {
+	what string
+	take func() error
+}
+
+func takeSteps(steps []groupStep) error {
+	var changed []string
+	for _, step := range steps {
+		if err := step.take(); err != nil {
+			return changedBefore(changed, groupFailure(err))
+		}
+		changed = append(changed, step.what)
+	}
+	return nil
+}
+
+// apply puts a change WhatsApp has confirmed on the group as it was read before it.
+func (g *waGroup) apply(req request) {
+	if req.Title != nil {
+		g.Chat.Name = name(*req.Title)
+	}
+	if req.Description != nil {
+		g.Description = str(*req.Description)
+	}
+	if req.AddMode != "" {
+		g.AddMode = req.AddMode
+	}
+	if req.Approval != nil {
+		g.Approval = *req.Approval
+	}
+	if req.Announce != nil {
+		g.Announce = *req.Announce
+	}
+	if req.Locked != nil {
+		g.Locked = *req.Locked
+	}
+	if req.Ephemeral != nil {
+		g.Ephemeral = *req.Ephemeral
+	}
 }
 
 // disappearingTimer accepts only the timers WhatsApp's apps offer: its server rejects any other in a group.
@@ -411,15 +461,16 @@ func (e *engine) resetLink(raw string) (*waGroup, error) {
 	if err := e.connect(); err != nil {
 		return nil, err
 	}
+	// Read first: were it to fail after the reset, a retry would void the link just made.
+	group, err := e.readGroup(jid, false)
+	if err != nil {
+		return nil, err
+	}
 	link, err := e.client.GetGroupInviteLink(e.ctx, jid, true)
 	if err != nil {
 		if errors.Is(err, whatsmeow.ErrGroupInviteLinkUnauthorized) {
 			return nil, &failure{"permission_error", "only the group's admins may replace its invite link"}
 		}
-		return nil, err
-	}
-	group, err := e.readGroup(jid, false)
-	if err != nil {
 		return nil, err
 	}
 	group.Link = &link
@@ -497,8 +548,15 @@ func (e *engine) setGroupPhoto(raw, path string, remove bool) (*waGroup, error) 
 	if err != nil {
 		return nil, err
 	}
+	if err := e.connect(); err != nil {
+		return nil, err
+	}
+	group, err := e.readGroup(jid, true)
+	if err != nil {
+		return nil, err
+	}
 	if err := e.setPicture(jid, photo); err != nil {
 		return nil, err
 	}
-	return e.readGroup(jid, true)
+	return group, nil
 }

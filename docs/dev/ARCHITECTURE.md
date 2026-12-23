@@ -66,6 +66,16 @@ links, and the socket carries new messages after that. So `WHATSAPP.history` is 
   (`push`), and the CLI answers `historySaved` once cli-core's handler says the batch is in the store. Only then is the
   row marked handed and the file deleted from WhatsApp's server; a push not stored waits for the next listening run.
   An on-demand answer is done once handed on: the request that asked can ask again.
+- **A live event is kept until the store has it** (`engine/cmd/wa-engine/liveevents.go`). whatsmeow acknowledges an
+  event once its handler returns, and WhatsApp then sends it no more. So the handler first writes the event to
+  `wa_live_events` in the device file, and leaves it unacknowledged when that fails. The event names its row (`kept`)
+  and the CLI answers `eventSaved` as cli-core's handler says. Stored, the row goes; not stored, the engine hands it on
+  again after 30 s, then after twice as long each time, up to an hour, and every run does so at its start. After 14
+  days one more failure drops it. A stored event about a message stays while an earlier one about it waits, and is
+  handed on after it again, so a retried message cannot undo its own deletion. The handler never waits for
+  the CLI: whatsmeow handles nodes one at a time, and a busy store would hold up the connection. A replay is harmless
+  to the store, but `watch` may print an event twice. Chat changes (archived, muted, read) and re-keys go out as
+  `history` events and are not kept; the engine sends an open re-key again itself.
 - **Older history is asked of the phone.** The adapter's `history` (cli-core's `ServerReads.history`, what
   `messages sync` pages through) sends the engine's `older` request, counting back from a stored message: the oldest
   one of the chat on the first page, then the newest stored at or before the time the last page reached. Its
@@ -528,11 +538,13 @@ Source: `src/paths.ts:9`, `engine/cmd/wa-engine/device.go:23`.
 
 One device per `private.db`: the engine opens the one device in the file, refuses a file with several, and treats
 an empty one as not linked. The engine runs with umask 077, so SQLite's `-wal` and `-shm` beside it are 0600 too.
-Only the engine writes `private.db`; it holds keys and device state, never messages. Beside whatsmeow's tables the
+Only the engine writes `private.db`. It holds keys and device state, and three kinds of message for a while:
+whatsmeow's copies of sent messages (7 days), whatsmeow's plaintext of a message still being handled, and the live
+events the store does not have yet (`wa_live_events`, §3). Beside whatsmeow's tables the
 engine keeps one of its own, `wa_phone_chats`: the one-to-one chats it emitted in phone form and, once re-keyed, their
 LID (§5); and `wa_lid_asks`, when the engine last asked WhatsApp for each one's LID. whatsmeow's LID map already holds
 those numbers in the same file. `session end` deletes the file; a logout from WhatsApp's side leaves it, so the engine
-empties both tables when it opens a device not yet linked.
+empties all of these tables when it opens a device not yet linked.
 
 ## 8. On the wire
 

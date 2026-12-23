@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**292 ✅ · 881 ⛔ · 0 ❌** — 385 commands, 788 options.
+**299 ✅ · 876 ⛔ · 0 ❌** — 385 commands, 790 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -187,7 +187,7 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `messages send` | `--allow-any-file` | ✅ |  |
 | `messages send` | `--filename` | ✅ |  |
 | `messages send` | `--sticker-file` | ✅ |  |
-| `messages show` |  | ⛔ | cli-core's shared command over the local store, tested in cli-core src/cli/messenger/messenger.test.ts and src/services/thread-context.test.ts |
+| `messages show` |  | ✅ |  |
 | `messages context` |  | ⛔ | cli-core's shared command over the local store, tested in cli-core src/cli/messenger/messenger.test.ts and src/services/thread-context.test.ts |
 | `messages context` | `--thread` | ⛔ | cli-core's shared command over the local store, tested in cli-core src/cli/messenger/messenger.test.ts and src/services/thread-context.test.ts |
 | `messages context` | `--thread-hops` | ⛔ | cli-core's shared command over the local store, tested in cli-core src/cli/messenger/messenger.test.ts and src/services/thread-context.test.ts |
@@ -836,16 +836,16 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `bot messages send` |  | ✅ |  |
 | `bot messages send` | `--reply-to` | ✅ |  |
 | `bot messages send` | `--silent` | ✅ |  |
-| `bot messages send` | `--md` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md and --html as it refuses --silent, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
-| `bot messages send` | `--html` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md and --html as it refuses --silent, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
-| `bot messages send` | `--button` | ⛔ | cli-core src/cli/bot/messages.test.ts sends a message's inline buttons through the shared bot commands |
+| `bot messages send` | `--md` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
+| `bot messages send` | `--html` | ✅ |  |
+| `bot messages send` | `--button` | ✅ |  |
 | `bot messages send` | `--file` | ✅ |  |
-| `bot messages send` | `--photo` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md and --html as it refuses --silent, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
-| `bot messages send` | `--as-file` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md and --html as it refuses --silent, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
-| `bot messages send` | `--voice` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md and --html as it refuses --silent, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
-| `bot messages send` | `--allow-any-file` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md and --html as it refuses --silent, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
-| `bot messages list` |  | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
-| `bot messages list` | `--limit` | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
+| `bot messages send` | `--photo` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
+| `bot messages send` | `--as-file` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
+| `bot messages send` | `--voice` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
+| `bot messages send` | `--allow-any-file` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
+| `bot messages list` |  | ✅ |  |
+| `bot messages list` | `--limit` | ✅ |  |
 | `bot messages show` |  | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
 | `bot messages edit` |  | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
 | `bot messages edit` | `--md` | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
@@ -1152,6 +1152,8 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `bot api update-business-profile-by-id` | `--body` | ⛔ | generated: one execute path fills every id flag and reads every body the same way, tested in src/commands/bot.test.ts and bot-api.test.ts (an id flag over the setting, --body, --body-file) |
 | `bot api update-business-profile-by-id` | `--body-file` | ⛔ | generated: one execute path fills every id flag and reads every body the same way, tested in src/commands/bot.test.ts and bot-api.test.ts (an id flag over the setting, --body, --body-file) |
 | `bot templates list` |  | ✅ |  |
+| `bot templates list` | `--limit` | ✅ |  |
+| `bot templates list` | `--cursor` | ✅ |  |
 | `bot templates send` |  | ✅ |  |
 | `bot templates send` | `--payload` | ✅ |  |
 | `bot media download` |  | ✅ |  |

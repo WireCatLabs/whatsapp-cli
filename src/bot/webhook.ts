@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { CliError } from "@wirecat/cli-base"
 import type { BotEvent, BotWebhookAnswer, BotWebhookIntake, BotWebhookRequest, Message } from "@wirecat/cli-core"
+import { type IncomingContent, incomingText, sharedParts } from "./incoming.js"
 
 /** The two secrets the receiver checks Meta by, kept with `bot auth set --secret <name>`. */
 export interface WebhookSecrets {
@@ -8,6 +9,21 @@ export interface WebhookSecrets {
   appSecret: string | undefined
   /** Any string the owner chose and typed in the App Dashboard too; Meta echoes it in the handshake. */
   verifyToken: string | undefined
+}
+
+/** One person named both ways in a delivery. */
+export interface KnownPerson {
+  userId: string
+  phone: string
+  name: string | null
+}
+
+/** Which chat a person already has, so one person named two ways stays one chat. */
+export interface PersonChats {
+  /** Remembers each pair, and moves a chat kept as `user:<id>` to the number. */
+  learn(people: readonly KnownPerson[]): Promise<void>
+  /** The number's chat for a `user:<id>` whose number is known; any other chat as given. */
+  chatOf(chat: string): Promise<string>
 }
 
 const equal = (a: string, b: string) => {
@@ -22,18 +38,13 @@ interface Contact {
   profile?: { name?: string }
 }
 
-interface Incoming {
+interface Incoming extends IncomingContent {
   id?: string
   from?: string
   from_user_id?: string
   timestamp?: string
-  type?: string
   context?: { id?: string }
-  text?: { body?: string }
   reaction?: { emoji?: string; message_id?: string }
-  button?: { text?: string }
-  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } }
-  location?: { name?: string; address?: string; latitude?: number; longitude?: number }
   [media: string]: unknown
 }
 
@@ -43,6 +54,8 @@ interface Status {
   timestamp?: string
   recipient_id?: string
   recipient_user_id?: string
+  recipient_type?: string
+  errors?: { code?: number; title?: string; message?: string; error_data?: { details?: string } }[]
 }
 
 interface Value {
@@ -64,47 +77,47 @@ const KIND: Record<(typeof MEDIA)[number], string> = {
 const iso = (seconds: string | undefined) => new Date(Number(seconds ?? "0") * 1000).toISOString()
 
 /**
- * The chat a person is. Meta names some people only by a business-scoped user id (the spec does not list the
- * field yet); such a chat is `user:<id>`, a person named by number is the digits.
+ * The chat a person is: the phone number, and `user:<id>` only when Meta leaves the number out. Every delivery
+ * carries the business-scoped user id, with or without the number
+ * ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids)).
  */
 const chatOf = (userId: string | undefined, phone: string | undefined): string | undefined =>
-  userId ? `user:${userId}` : phone
+  phone || (userId ? `user:${userId}` : undefined)
 
-const textOf = (message: Incoming): string => {
-  if (message.text?.body !== undefined) return message.text.body
-  if (message.button?.text !== undefined) return message.button.text
-  const reply = message.interactive?.button_reply?.title ?? message.interactive?.list_reply?.title
-  if (reply !== undefined) return reply
-  for (const kind of MEDIA) {
-    const media = message[kind] as { caption?: string } | undefined
-    if (media?.caption !== undefined) return media.caption
-  }
-  if (message.location) return [message.location.name, message.location.address].filter(Boolean).join(", ")
-  return ""
-}
+const contactOf = (message: Incoming, contacts: readonly Contact[] | undefined): Contact | undefined =>
+  message.from || message.from_user_id
+    ? contacts?.find(
+        (one) =>
+          (one.user_id !== undefined && one.user_id === message.from_user_id) ||
+          (one.wa_id !== undefined && one.wa_id === message.from),
+      )
+    : contacts?.[0]
 
 const messageOf = (message: Incoming, contact: Contact | undefined, phoneNumberId: string | undefined): Message => {
-  const chat = chatOf(contact?.user_id ?? message.from_user_id, message.from ?? contact?.wa_id) ?? "unknown"
-  const attachments = MEDIA.flatMap((kind) => {
-    const media = message[kind] as { id?: string; mime_type?: string; filename?: string } | undefined
+  const userId = message.from_user_id ?? contact?.user_id
+  const chat = chatOf(userId, message.from ?? contact?.wa_id) ?? "unknown"
+  const files = MEDIA.flatMap((kind) => {
+    const media = message[kind] as { id?: string; mime_type?: string; filename?: string; voice?: boolean } | undefined
     if (!media?.id) return []
     return [
       {
-        kind: KIND[kind],
+        // Meta marks a voice note; any other audio is a file.
+        kind: kind === "audio" && !media.voice ? "audio" : KIND[kind],
         ...(media.mime_type ? { mime: media.mime_type } : {}),
         ...(media.filename ? { name: media.filename } : {}),
         providerRef: { mediaId: media.id, ...(phoneNumberId ? { phoneNumberId } : {}) },
       },
     ]
   })
+  const attachments = [...files, ...sharedParts(message)]
   return {
     id: message.id ?? "",
     chatId: chat,
-    senderId: chat,
+    senderId: userId ? `user:${userId}` : chat,
     senderName: contact?.profile?.name ?? null,
     timestamp: iso(message.timestamp),
     editedAt: null,
-    text: textOf(message),
+    text: incomingText(message, attachments.length > 0),
     outgoing: false,
     attachments,
     replyTo: null,
@@ -114,17 +127,44 @@ const messageOf = (message: Incoming, contact: Contact | undefined, phoneNumberI
   }
 }
 
-/** One delivery's events; `statuses[]` become receipts (delivered, read) and `other` notices (sent, failed). */
-export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
-  let payload: { object?: string; entry?: { changes?: { field?: string; value?: Value }[] }[] }
+interface Payload {
+  object?: string
+  entry?: { changes?: { field?: string; value?: Value }[] }[]
+}
+
+const payloadOf = (body: Uint8Array): Payload => {
+  let payload: Payload
   try {
     payload = JSON.parse(Buffer.from(body).toString("utf8"))
   } catch {
     throw new CliError("invalid_response", "the delivery is not JSON")
   }
   if (payload.object !== "whatsapp_business_account") throw new CliError("invalid_response", "not a WhatsApp delivery")
+  return payload
+}
+
+/** Everyone the delivery names by number and user id together. */
+export const peopleOf = (body: Uint8Array): KnownPerson[] => {
+  const people = new Map<string, KnownPerson>()
+  const add = (userId: string | undefined, phone: string | undefined, name: string | null = null) => {
+    if (userId && phone) people.set(userId, { userId, phone, name: name ?? people.get(userId)?.name ?? null })
+  }
+  for (const { changes } of payloadOf(body).entry ?? [])
+    for (const { field, value } of changes ?? []) {
+      if (field !== "messages" || !value) continue
+      for (const contact of value.contacts ?? []) add(contact.user_id, contact.wa_id, contact.profile?.name)
+      // A `system` message is about a number that changed: its `from` is the old one.
+      for (const message of value.messages ?? []) if (message.type !== "system") add(message.from_user_id, message.from)
+      for (const status of value.statuses ?? [])
+        if (status.recipient_type !== "group") add(status.recipient_user_id, status.recipient_id)
+    }
+  return [...people.values()]
+}
+
+/** One delivery's events; `statuses[]` become receipts (delivered, read, played) and `other` notices (sent, failed). */
+export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
   const events: BotEvent[] = []
-  for (const entry of payload.entry ?? [])
+  for (const entry of payloadOf(body).entry ?? [])
     for (const change of entry.changes ?? []) {
       const value = change.value ?? {}
       if (change.field !== "messages") {
@@ -134,12 +174,27 @@ export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
       const phoneNumberId = value.metadata?.phone_number_id
       for (const message of value.messages ?? []) {
         if (!message.id) continue
-        const contact =
-          value.contacts?.find((one) => one.wa_id !== undefined && one.wa_id === message.from) ?? value.contacts?.[0]
+        const contact = contactOf(message, value.contacts)
         const update = { id: message.id, kind: message.type ?? "message" }
         if (message.type === "reaction") {
-          const chat = chatOf(contact?.user_id ?? message.from_user_id, message.from) ?? null
-          events.push({ event: "other", type: "reaction", chatId: chat, update })
+          const { chatId, senderId, senderName, timestamp } = messageOf(message, contact, phoneNumberId)
+          const target = message.reaction?.message_id
+          if (target && senderId)
+            events.push({
+              event: "person_reaction",
+              chatId,
+              chatTitle: null,
+              messageId: target,
+              reaction: {
+                person: { id: senderId, name: senderName, username: null },
+                own: false,
+                // Meta leaves the emoji out when the person takes the reaction back.
+                reaction: message.reaction?.emoji || null,
+                reactedAt: timestamp,
+              },
+              update,
+            })
+          else events.push({ event: "other", type: "reaction", chatId, update })
           continue
         }
         events.push({
@@ -152,24 +207,48 @@ export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
         if (!status.id || !status.status) continue
         const chat = chatOf(status.recipient_user_id, status.recipient_id) ?? ""
         const update = { id: `${status.id}:${status.status}`, kind: `status:${status.status}` }
-        if (status.status === "delivered" || status.status === "read")
+        // `played` is a voice note listened to, which the store counts as read.
+        const delivery = status.status === "played" ? "read" : status.status
+        if (delivery === "delivered" || delivery === "read")
           events.push({
             event: "delivery",
             chatId: chat,
             chatTitle: null,
             messageId: status.id,
-            delivery: status.status,
+            delivery,
             at: iso(status.timestamp),
             update,
           })
-        else events.push({ event: "other", type: `status:${status.status}`, chatId: chat || null, update })
+        else
+          events.push({
+            event: "other",
+            type: `status:${status.status}`,
+            chatId: chat || null,
+            messageId: status.id,
+            ...(status.errors?.length
+              ? {
+                  errors: status.errors.map(({ code, title, message, error_data }) => ({
+                    code: code ?? null,
+                    title: title ?? message ?? null,
+                    details: error_data?.details ?? null,
+                  })),
+                }
+              : {}),
+            update,
+          })
       }
     }
   return events
 }
 
+const inKnownChat = async (event: BotEvent, chats: PersonChats): Promise<BotEvent> => {
+  if (event.event === "message" || event.event === "edit")
+    return { ...event, message: { ...event.message, chatId: await chats.chatOf(event.message.chatId) } }
+  return event.chatId ? { ...event, chatId: await chats.chatOf(event.chatId) } : event
+}
+
 /** Meta's side of `bot watch --public-url`: the subscription handshake, the signature, the payload. */
-export const webhookIntake = (secrets: WebhookSecrets): BotWebhookIntake => ({
+export const webhookIntake = (secrets: WebhookSecrets, chats?: PersonChats): BotWebhookIntake => ({
   webhookHandshake: (request: BotWebhookRequest): BotWebhookAnswer | undefined => {
     const query = request.url.searchParams
     if (query.get("hub.mode") !== "subscribe") return undefined
@@ -185,5 +264,11 @@ export const webhookIntake = (secrets: WebhookSecrets): BotWebhookIntake => ({
     const wanted = `sha256=${createHmac("sha256", secrets.appSecret).update(request.body).digest("hex")}`
     return equal(given, wanted)
   },
-  webhookEvents: (request: BotWebhookRequest) => decodeDelivery(request.body),
+  webhookEvents: async (request: BotWebhookRequest) => {
+    const events = decodeDelivery(request.body)
+    if (!chats) return events
+    const people = peopleOf(request.body)
+    if (people.length > 0) await chats.learn(people)
+    return Promise.all(events.map((event) => inKnownChat(event, chats)))
+  },
 })

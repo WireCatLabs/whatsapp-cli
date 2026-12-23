@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs"
+import { existsSync, writeFileSync } from "node:fs"
 import { CliError } from "@wirecat/cli-base"
 import { annotate } from "@wirecat/cli-base/commands"
 import { type QueryRegistry, queryFieldsOf } from "@wirecat/cli-base/query"
@@ -13,16 +13,18 @@ import {
   listOf,
   newOperationId,
   parseApiJson,
+  positiveCount,
   queryTerms,
   REMOTE_READ,
   REMOTE_WRITE,
   renderAnswer,
+  typedQuery,
   withQuery,
 } from "@wirecat/cli-core"
 import { Command } from "commander"
 import { required } from "../bot/adapter.js"
 import { GraphTransport } from "../bot/graph.js"
-import { addressOf } from "../bot/messaging.js"
+import { addressOf, firstId, sentMessage } from "../bot/messaging.js"
 import type { Environment } from "../messenger.js"
 import { settingsOf, WHATSAPP_BOT } from "./bot.js"
 
@@ -62,6 +64,8 @@ interface Template {
   category?: string
 }
 
+const TEMPLATES_PAGE = 100
+
 const TEMPLATES_QUERY: QueryRegistry = {
   entity: "bot_template",
   backend: "native",
@@ -89,8 +93,17 @@ export const botTemplatesCommand = (): Command => {
     TEMPLATES_QUERY,
   )
     .description("the business account's templates, with status, language and category")
+    .option(
+      "--limit <n>",
+      `how many, at most ${TEMPLATES_PAGE}; ${TEMPLATES_PAGE} if not given`,
+      positiveCount("--limit"),
+    )
+    .option("--cursor <cursor>", "go on after the previous page: its page.next_cursor")
     .action(async function (this: Command, words: string[]) {
       const name = queryTerms(words, TEMPLATES_QUERY, "bot templates list").get("name")
+      const typed = typedQuery(words)
+      const { limit: asked, cursor } = this.opts<{ limit?: number; cursor?: string }>()
+      const limit = Math.min(asked ?? TEMPLATES_PAGE, TEMPLATES_PAGE)
       const context = online(this)
       const { settings, graph } = graphOf(this, context)
       await context.run(async (events) => {
@@ -98,20 +111,34 @@ export const botTemplatesCommand = (): Command => {
           path: `/${required(settings.wabaId, "waba_id", context.profile)}/message_templates`,
           endpoint: "/:id/message_templates",
           method: "GET",
-          query: { fields: "name,status,language,category", limit: "100", ...(name ? { name } : {}) },
+          query: {
+            fields: "name,status,language,category",
+            limit: String(limit),
+            ...(name ? { name } : {}),
+            ...(cursor ? { after: cursor } : {}),
+          },
           reads: true,
           operation: "listTemplates",
-        })) as { data?: Template[]; paging?: { next?: string } }
+        })) as { data?: Template[]; paging?: { next?: string; cursors?: { after?: string } } }
         const items = (answer.data ?? []).map(({ name, status, language, category }) => ({
           name: name ?? null,
           status: status ?? null,
           language: language ?? null,
           category: category ?? null,
         }))
+        // The `next` address itself carries the access token, so only its cursor is ever shown.
+        const after = answer.paging?.next ? answer.paging.cursors?.after : undefined
         renderAnswer(
           this,
           context,
-          listOf("bot templates list", { items, limit: 100, has_more: Boolean(answer.paging?.next) }),
+          listOf("bot templates list", {
+            items,
+            limit,
+            has_more: after !== undefined,
+            paging: "cursor",
+            ...(after === undefined ? {} : { cursor: after }),
+            args: typed ? { query: typed } : {},
+          }),
         )
       })
     })
@@ -143,21 +170,28 @@ export const botTemplatesCommand = (): Command => {
         type: "template",
         template: { name, language: { code: language }, ...(parts ? { components: parts } : {}) },
       })
+      const sender = required(settings.phoneNumberId, "phone_number_id", context.profile)
       await context.run(async (events) => {
-        const answer = await guardedWrite(
+        const id = await guardedWrite(
           context.guard(),
           { operationId: newOperationId(), key: "bot.templates.send", kind: "message", chatId: ref },
-          () =>
-            graph(events).call({
-              path: `/${required(settings.phoneNumberId, "phone_number_id", context.profile)}/messages`,
-              endpoint: "/:id/messages",
-              method: "POST",
-              json: body,
-              reads: false,
-              operation: "sendMessage",
-            }),
+          async () =>
+            firstId(
+              await graph(events).call({
+                path: `/${sender}/messages`,
+                endpoint: "/:id/messages",
+                method: "POST",
+                json: body,
+                reads: false,
+                operation: "sendMessage",
+              }),
+            ),
+          (messageId) => ({ messageId }),
         )
-        const id = (answer as { messages?: { id?: string }[] }).messages?.[0]?.id ?? null
+        context.registry.rememberBot(sender)
+        // Meta does not send the template's words back, so its name stands for them.
+        const message = sentMessage({ id, chat: ref, sender, text: `[template] ${name}` })
+        await context.copy.keep(sender, [message], "send", context.renderer.warn)
         renderAnswer(this, context, itemOf({ chat: ref, template: name, language, id }))
       })
     })
@@ -165,23 +199,47 @@ export const botTemplatesCommand = (): Command => {
   return command
 }
 
-/** `bot media`: a file a person sent, by the media id `bot watch` kept. */
+const taken = (path: string) =>
+  new CliError("validation_error", `${path} already exists; give --output a new name, or remove the file first`)
+
+const saveNew = (path: string, bytes: Uint8Array) => {
+  try {
+    writeFileSync(path, bytes, { mode: 0o600, flag: "wx" })
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? String(error.code) : "unknown"
+    throw code === "EEXIST" ? taken(path) : new CliError("validation_error", `${path} cannot be written: ${code}`)
+  }
+}
+
+/** The id Meta gave the file of a kept message; `providerRef` never leaves the process, so no command prints it. */
+const mediaIdOf = async (context: BotContext, botId: string, messageId: string): Promise<string> => {
+  const message = await context.copy.read((store) => store.messages.message(context.copy.accountOf(botId), messageId))
+  if (!message) throw new CliError("not_found", `message ${messageId} is not in this bot's local copy`)
+  const id = message.attachments.map((one) => one.providerRef?.mediaId).find((one) => typeof one === "string")
+  if (id === undefined) throw new CliError("not_found", `message ${messageId} has no file`)
+  return id
+}
+
+/** `bot media`: a file a person sent, by its message. */
 export const botMediaCommand = (): Command => {
   const command = new Command("media").description("files people sent to the number")
 
   annotate(command.command("download"), {
     effects: FETCH,
-    examples: ["wa cloudtest bot media download 300000000000003 --output photo.jpg"],
+    examples: ["wa cloudtest bot media download wamid.HBgLNzAwMDAwMDAwMDE --output photo.jpg"],
   })
-    .description("save a file someone sent, by its media id; Meta's link for it lasts 5 minutes")
-    .argument("<media-id>", "the media id, from the attachment `bot watch --jsonl` printed")
+    .description("save a file someone sent, by the id of its message")
+    .argument("<id>", "the message's id, as `bot watch --jsonl` prints it, or Meta's media id in digits")
     .requiredOption("--output <file>", "where to write the file")
-    .action(async function (this: Command, mediaId: string) {
+    .action(async function (this: Command, id: string) {
       const context = online(this)
-      const { graph } = graphOf(this, context)
+      const { settings, graph } = graphOf(this, context)
       const { output } = this.opts<{ output: string }>()
-      if (!/^\d+$/.test(mediaId)) throw new CliError("validation_error", "a media id is digits")
+      if (existsSync(output)) throw taken(output)
       await context.run(async (events) => {
+        const mediaId = /^\d+$/.test(id)
+          ? id
+          : await mediaIdOf(context, required(settings.phoneNumberId, "phone_number_id", context.profile), id)
         const client = graph(events)
         const media = (await client.call({
           path: `/${mediaId}`,
@@ -192,7 +250,7 @@ export const botMediaCommand = (): Command => {
         })) as { url?: string; mime_type?: string; file_size?: number }
         if (!media.url) throw new CliError("invalid_response", "Meta named no address for the file")
         const file = await client.download(media.url, "downloadMedia")
-        writeFileSync(output, file.bytes, { mode: 0o600 })
+        saveNew(output, file.bytes)
         renderAnswer(
           this,
           context,
