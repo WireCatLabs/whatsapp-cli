@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { CliError } from "@wirecat/cli-base"
 import type { BotEvent, BotWebhookAnswer, BotWebhookIntake, BotWebhookRequest, Message } from "@wirecat/cli-core"
+import { type IncomingContent, incomingText, sharedParts } from "./incoming.js"
 
 /** The two secrets the receiver checks Meta by, kept with `bot auth set --secret <name>`. */
 export interface WebhookSecrets {
@@ -22,18 +23,13 @@ interface Contact {
   profile?: { name?: string }
 }
 
-interface Incoming {
+interface Incoming extends IncomingContent {
   id?: string
   from?: string
   from_user_id?: string
   timestamp?: string
-  type?: string
   context?: { id?: string }
-  text?: { body?: string }
   reaction?: { emoji?: string; message_id?: string }
-  button?: { text?: string }
-  interactive?: { button_reply?: { title?: string }; list_reply?: { title?: string } }
-  location?: { name?: string; address?: string; latitude?: number; longitude?: number }
   [media: string]: unknown
 }
 
@@ -80,34 +76,23 @@ const contactOf = (message: Incoming, contacts: readonly Contact[] | undefined):
       )
     : contacts?.[0]
 
-const textOf = (message: Incoming): string => {
-  if (message.text?.body !== undefined) return message.text.body
-  if (message.button?.text !== undefined) return message.button.text
-  const reply = message.interactive?.button_reply?.title ?? message.interactive?.list_reply?.title
-  if (reply !== undefined) return reply
-  for (const kind of MEDIA) {
-    const media = message[kind] as { caption?: string } | undefined
-    if (media?.caption !== undefined) return media.caption
-  }
-  if (message.location) return [message.location.name, message.location.address].filter(Boolean).join(", ")
-  return ""
-}
-
 const messageOf = (message: Incoming, contact: Contact | undefined, phoneNumberId: string | undefined): Message => {
   const userId = message.from_user_id ?? contact?.user_id
   const chat = chatOf(userId, message.from ?? contact?.wa_id) ?? "unknown"
-  const attachments = MEDIA.flatMap((kind) => {
-    const media = message[kind] as { id?: string; mime_type?: string; filename?: string } | undefined
+  const files = MEDIA.flatMap((kind) => {
+    const media = message[kind] as { id?: string; mime_type?: string; filename?: string; voice?: boolean } | undefined
     if (!media?.id) return []
     return [
       {
-        kind: KIND[kind],
+        // Meta marks a voice note; any other audio is a file.
+        kind: kind === "audio" && !media.voice ? "audio" : KIND[kind],
         ...(media.mime_type ? { mime: media.mime_type } : {}),
         ...(media.filename ? { name: media.filename } : {}),
         providerRef: { mediaId: media.id, ...(phoneNumberId ? { phoneNumberId } : {}) },
       },
     ]
   })
+  const attachments = [...files, ...sharedParts(message)]
   return {
     id: message.id ?? "",
     chatId: chat,
@@ -115,7 +100,7 @@ const messageOf = (message: Incoming, contact: Contact | undefined, phoneNumberI
     senderName: contact?.profile?.name ?? null,
     timestamp: iso(message.timestamp),
     editedAt: null,
-    text: textOf(message),
+    text: incomingText(message, attachments.length > 0),
     outgoing: false,
     attachments,
     replyTo: null,

@@ -247,7 +247,7 @@ describe("the rest of a delivery", () => {
       { message: { text: "Size M" } },
       { message: { text: "", attachments: [{ kind: "file", name: "terms.pdf" }] } },
       { message: { text: "Shop, Main St 1" } },
-      { message: { text: "" } },
+      { message: { text: "[unsupported]" } },
       { event: "other", type: "reaction", chatId: "70000000001", update: { id: "wamid.J" } },
     ])
     expect(events).toHaveLength(7)
