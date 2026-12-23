@@ -99,8 +99,8 @@ func str(s string) *string {
 	return &s
 }
 
-// textOf says what a message shows as text, and whether it is a message at all: a reaction, a key exchange or a
-// receipt-like protocol message is not.
+// textOf says what a message shows as text, and whether it is a message at all: a reaction or a key exchange is not
+// (notMessages).
 func textOf(m *waE2E.Message) (string, bool) {
 	switch {
 	case m == nil:
@@ -121,7 +121,7 @@ func textOf(m *waE2E.Message) (string, bool) {
 		m.ContactMessage != nil, m.ContactsArrayMessage != nil:
 		return "", true
 	}
-	return "", false
+	return otherText(m)
 }
 
 func replyOf(m *waE2E.Message) *string {
@@ -191,7 +191,7 @@ func (c *converter) message(evt *events.Message, k known) (change, bool) {
 			out.ID = protocol.GetKey().GetID()
 			return change{"delete", out}, out.ID != ""
 		case waE2E.ProtocolMessage_MESSAGE_EDIT:
-			text, ok := textOf(protocol.GetEditedMessage())
+			text, ok := textOf(opened(protocol.GetEditedMessage()))
 			if !ok {
 				return change{}, false
 			}
@@ -202,6 +202,7 @@ func (c *converter) message(evt *events.Message, k known) (change, bool) {
 		}
 		return change{}, false
 	}
+	content = opened(content)
 	text, ok := textOf(content)
 	if !ok {
 		return change{}, false
