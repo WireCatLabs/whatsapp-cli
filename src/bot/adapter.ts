@@ -1,4 +1,4 @@
-import { CliError } from "@wirecat/cli-base"
+import { CliError, isCliError } from "@wirecat/cli-base"
 import type { BotAdapter, BotChatRef, BotWebhook } from "@wirecat/cli-core"
 import type { GraphTransport } from "./graph.js"
 import { sendMessage } from "./messaging.js"
@@ -107,8 +107,16 @@ export const whatsappBotAdapter = (
           "configuration_error",
           `no verify token — give one with --secret-stdin, or keep it with \`wa ${profile} bot auth set --secret verify-token\``,
         )
-      await configure({ override_callback_uri: url, verify_token: token })
+      const before = seams.secrets().verifyToken
+      // Kept first: Meta may check the address while it handles the request, and the receiver reads the kept token.
       if (secret) seams.keepVerifyToken(secret)
+      try {
+        await configure({ override_callback_uri: url, verify_token: token })
+      } catch (error) {
+        // After an unknown outcome Meta may hold the new token, so only a refusal puts the old one back.
+        if (secret && before && !(isCliError(error) && error.code === "outcome_unknown")) seams.keepVerifyToken(before)
+        throw error
+      }
     },
     // Meta's request names no address: refuse one that is not the address set.
     deleteWebhook: async (url) => {
