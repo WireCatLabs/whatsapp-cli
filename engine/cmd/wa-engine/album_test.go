@@ -9,6 +9,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"regexp"
+	"strings"
 	"testing"
 
 	"go.mau.fi/whatsmeow"
@@ -131,10 +132,11 @@ func TestTheThumbnailGoesInTheMessageAndNeverOnTheWire(t *testing.T) {
 }
 
 func TestAFailureMidAlbumIsUnknownButKeepsWhatsAppsReason(t *testing.T) {
-	if got := classify(partly(&whatsmeow.IQError{Code: 429})); got.Reason != "account.rate-limited" {
+	if got := classify(partly("3EB0SYNTHETIC", &whatsmeow.IQError{Code: 429})); got.Reason != "account.rate-limited" ||
+		!strings.HasPrefix(got.Message, "part of the album may have gone out") || !strings.Contains(got.Message, "3EB0SYNTHETIC") {
 		t.Errorf("a rate limit mid-album became %+v", got)
 	}
-	if got := classify(partly(whatsmeow.ErrNotConnected)); got.Code != "outcome_unknown" || got.Reason != "" {
+	if got := classify(partly("3EB0SYNTHETIC", whatsmeow.ErrNotConnected)); got.Code != "outcome_unknown" || got.Reason != "" {
 		t.Errorf("a lost connection mid-album became %+v", got)
 	}
 }
