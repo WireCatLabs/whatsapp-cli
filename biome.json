@@ -15,6 +15,16 @@
       "!contracts/wirecat.json"
     ]
   },
+  "plugins": [
+    {
+      "path": "./node_modules/@wirecat/cli-base/config/lint/no-chunk-to-string.grit",
+      "includes": ["src/**", "!**/*.test.ts", "!src/testing/**"]
+    },
+    {
+      "path": "./node_modules/@wirecat/cli-base/config/lint/no-command-write-file.grit",
+      "includes": ["src/commands/**", "!**/*.test.ts"]
+    }
+  ],
   "overrides": [
     {
       "includes": [
