@@ -140,16 +140,17 @@ func (c *converter) historyVotes(poll waMessage, web *waWeb.WebMessageInfo, k kn
 
 // pollVote decrypts a vote with the poll's secret, which whatsmeow keeps for every poll this device saw. A vote for
 // a poll it never saw cannot be read, and is passed over.
-func (e *engine) pollVote(evt *events.Message) {
+func (e *engine) pollVote(evt *events.Message) bool {
 	decrypted, err := e.client.DecryptPollVote(e.ctx, evt)
 	if err != nil {
-		return
+		return true
 	}
 	if vote, ok := e.conv.vote(evt, decrypted); ok {
 		// As WhatsApp names it, as appStateChat does: vote.Chat is already the LID when one is known.
 		e.phones.note(e.ctx, evt.Info.Chat.ToNonAD().String())
-		e.out.event("vote", vote)
+		return e.emit(eventLine("vote", vote))
 	}
+	return true
 }
 
 // What WhatsApp's apps let a poll have.

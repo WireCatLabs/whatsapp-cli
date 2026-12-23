@@ -485,6 +485,41 @@ describe("whatsAppAdapter", () => {
     ])
   })
 
+  it.each(["watch", "listen"] as const)(
+    "tells the engine whether each kept event `%s` hands on was stored",
+    async (method) => {
+      const engine = fakeEngine(seed)
+      const warnings: string[] = []
+      const adapter = whatsAppAdapter(engine, undefined, undefined, (line) => warnings.push(line))
+      const controller = new AbortController()
+      const answers: Record<string, () => unknown> = {
+        SAVED: async () => true,
+        LOCKED: async () => false,
+        SILENT: () => undefined,
+        THROWS: () => {
+          throw new TypeError("synthetic")
+        },
+      }
+      const onEvent = (event: MessageEvent) => answers[event.event === "delete" ? event.messageId : ""]?.() as undefined
+      const listened = adapter[method]?.(onEvent, controller.signal)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      Object.keys(answers).forEach((id, at) => {
+        engine.push({ event: "delete", chat: seed.dialog, id, kept: at + 1 })
+      })
+      engine.push({ event: "delete", chat: seed.dialog, id: "SAVED" })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      controller.abort()
+      await listened
+      expect(engine.savedEvents.toSorted((a, b) => a.kept - b.kept)).toEqual([
+        { kept: 1, saved: true },
+        { kept: 2, saved: false },
+        { kept: 3, saved: true },
+        { kept: 4, saved: false },
+      ])
+      expect(warnings).toHaveLength(1)
+    },
+  )
+
   it("hands the engine only the stored phone-form one-to-one chats, in one request, and none when there are none", async () => {
     const engine = fakeEngine(seed)
     const adapter = whatsAppAdapter(engine)

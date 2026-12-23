@@ -138,6 +138,8 @@ export interface FakeEngine extends WhatsAppEngine, FakeGroups, FakePrivacy, Fak
   storedAsked: string[][]
   /** Each `historySaved` answer the CLI gave, in order. */
   savedAnswers: { push: string; saved: boolean }[]
+  /** Each `eventSaved` answer the CLI gave, in order. */
+  savedEvents: { kept: number; saved: boolean }[]
   /** Each `storedChats` request's recipient ids, empty when it carried none. */
   recipientsAsked: string[][]
   /** Each id `canonicalChat` was asked for. */
@@ -220,6 +222,7 @@ export const fakeEngine = (
   const markedRead: WaAnchor[] = []
   const storedAsked: string[][] = []
   const savedAnswers: { push: string; saved: boolean }[] = []
+  const savedEvents: { kept: number; saved: boolean }[] = []
   const recipientsAsked: string[][] = []
   const canonicalAsked: string[] = []
   const keysMissing = () =>
@@ -304,6 +307,7 @@ export const fakeEngine = (
     markedRead,
     storedAsked,
     savedAnswers,
+    savedEvents,
     recipientsAsked,
     canonicalAsked,
     closed: false,
@@ -513,6 +517,9 @@ export const fakeEngine = (
     },
     historySaved: async (push, saved) => {
       savedAnswers.push({ push, saved })
+    },
+    eventSaved: async (kept, saved) => {
+      savedEvents.push({ kept, saved })
     },
     storedChats: async (chats, recipients = []) => {
       storedAsked.push(chats)
