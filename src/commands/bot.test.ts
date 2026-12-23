@@ -328,7 +328,17 @@ describe("wa <profile> bot", () => {
     writeFileSync(photo, "jpeg bytes")
     await wa(["cloudtest", "bot", "messages", "send", "70000000077", "--file", photo])
     await wa(["cloudtest", "bot", "templates", "send", "70000000077", "hello_world"])
-    const kept = await wa(["cloudtest", "bot", "messages", "list", "70000000077", "--offline", "--json"])
+    const kept = await wa([
+      "cloudtest",
+      "bot",
+      "messages",
+      "list",
+      "70000000077",
+      "--limit",
+      "5",
+      "--offline",
+      "--json",
+    ])
 
     expect(kept.code, kept.stderr).toBe(0)
     const items: { id: string }[] = JSON.parse(kept.stdout).items

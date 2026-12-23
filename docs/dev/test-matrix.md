@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**294 ✅ · 879 ⛔ · 0 ❌** — 385 commands, 788 options.
+**296 ✅ · 877 ⛔ · 0 ❌** — 385 commands, 788 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -844,8 +844,8 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `bot messages send` | `--as-file` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
 | `bot messages send` | `--voice` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
 | `bot messages send` | `--allow-any-file` | ⛔ | cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts |
-| `bot messages list` |  | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
-| `bot messages list` | `--limit` | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
+| `bot messages list` |  | ✅ |  |
+| `bot messages list` | `--limit` | ✅ |  |
 | `bot messages show` |  | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
 | `bot messages edit` |  | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
 | `bot messages edit` | `--md` | ⛔ | shared cli-core bot command mounted unchanged; tested in cli-core (src/cli/bot/messages.test.ts), wa's adapter in src/commands/bot.test.ts |
