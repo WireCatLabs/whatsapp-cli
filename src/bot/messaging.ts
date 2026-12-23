@@ -81,6 +81,28 @@ export const uploadMedia = async (
   return answer.id
 }
 
+const PLAIN_TEXT = "WhatsApp formats with its own *bold* and _italic_ marks in the text; send it as plain text"
+
+/** `true` is sent, a string is the refusal: an option left out of the message would look sent. */
+const SEND_OPTIONS: Record<keyof BotSendOptions, true | string> = {
+  replyTo: true,
+  attachments: true,
+  silent: "WhatsApp has no silent message; send it without --silent",
+  markup: PLAIN_TEXT,
+  formatting: PLAIN_TEXT,
+  html: PLAIN_TEXT,
+  buttons:
+    "wa does not send buttons yet; send it without --button, or as an interactive message with `bot api send-message`",
+}
+
+const refuseUnsendable = (options: BotSendOptions) => {
+  for (const [name, answer] of Object.entries(SEND_OPTIONS)) {
+    const value = options[name as keyof BotSendOptions]
+    const given = Array.isArray(value) ? value.length > 0 : Boolean(value)
+    if (given && answer !== true) throw new CliError("validation_error", answer)
+  }
+}
+
 export interface SendContext {
   graph: GraphTransport
   phoneNumberId: string
@@ -100,6 +122,7 @@ export const sendMessage = async (
   text: string,
   options: BotSendOptions,
 ): Promise<Message> => {
+  refuseUnsendable(options)
   const address = addressOf(chat)
   const last = await context.lastInbound?.(chat)
   const now = (context.now ?? (() => new Date()))()
@@ -108,12 +131,6 @@ export const sendMessage = async (
       "validation_error",
       "more than 24 hours since they last wrote: WhatsApp takes only a template now — `bot templates send`",
       { reason: "whatsapp.window_closed" },
-    )
-  if (options.silent) throw new CliError("validation_error", "WhatsApp has no silent message; send it without --silent")
-  if (options.markup?.length || options.formatting?.length || options.html)
-    throw new CliError(
-      "validation_error",
-      "WhatsApp formats with its own *bold* and _italic_ marks in the text; send it as plain text",
     )
   const base = {
     messaging_product: "whatsapp",

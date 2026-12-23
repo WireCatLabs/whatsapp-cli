@@ -37,6 +37,17 @@ export const whatsappBotAdapter = (
   seams: AdapterSeams,
 ): BotAdapter => {
   const phoneNumberId = () => required(ids.phoneNumberId, "phone_number_id", profile)
+  const webhookUrl = async (): Promise<string | undefined> => {
+    const answer = (await graph.call({
+      path: `/${phoneNumberId()}`,
+      endpoint: "/:id",
+      method: "GET",
+      query: { fields: "webhook_configuration" },
+      reads: true,
+      operation: "getPhoneNumber",
+    })) as { webhook_configuration?: { phone_number?: string } }
+    return answer.webhook_configuration?.phone_number || undefined
+  }
   const configure = (configuration: Record<string, string>) =>
     graph.call({
       path: `/${phoneNumberId()}`,
@@ -81,15 +92,7 @@ export const whatsappBotAdapter = (
       ),
     // The number's own override only: the app's callback is set in the App Dashboard and holds template and account events.
     webhooks: async (): Promise<BotWebhook[]> => {
-      const answer = (await graph.call({
-        path: `/${phoneNumberId()}`,
-        endpoint: "/:id",
-        method: "GET",
-        query: { fields: "webhook_configuration" },
-        reads: true,
-        operation: "getPhoneNumber",
-      })) as { webhook_configuration?: { phone_number?: string } }
-      const url = answer.webhook_configuration?.phone_number
+      const url = await webhookUrl()
       return url ? [{ url, types: null }] : []
     },
     setWebhook: async (url, { types, secret }) => {
@@ -107,7 +110,10 @@ export const whatsappBotAdapter = (
       await configure({ override_callback_uri: url, verify_token: token })
       if (secret) seams.keepVerifyToken(secret)
     },
-    deleteWebhook: async () => {
+    // Meta's request names no address: refuse one that is not the address set.
+    deleteWebhook: async (url) => {
+      if ((await webhookUrl()) !== url)
+        throw new CliError("not_found", `this number's webhook is not ${url} — \`bot webhooks list\` shows it`)
       await configure({ override_callback_uri: "" })
     },
     close: async () => {},

@@ -63,11 +63,6 @@ export const UNTESTED: Untested[] = [
     option: "--with-muted",
     reason: "cli-core src/cli/messenger/backfill.test.ts reads muted chats for one run with --with-muted",
   },
-  {
-    command: "bot messages send",
-    option: "--button",
-    reason: "cli-core src/cli/bot/messages.test.ts sends a message's inline buttons through the shared bot commands",
-  },
   ...Object.entries(SHARED_BOT).map(([command, tests]) => ({
     command,
     reason: `shared cli-core bot command mounted unchanged; tested in cli-core (${tests}), wa's adapter in src/commands/bot.test.ts`,
@@ -78,12 +73,12 @@ export const UNTESTED: Untested[] = [
     reason:
       "asks Meta's Graph API who each bot is; cli-core src/cli/bot/command.test.ts drives --check over a fake platform",
   },
-  ...["--md", "--html", "--photo", "--as-file", "--voice", "--allow-any-file"].map((option) => ({
+  ...["--md", "--photo", "--as-file", "--voice", "--allow-any-file"].map((option) => ({
     command: "bot messages send",
     option,
     reason:
-      "cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md and --html as " +
-      "it refuses --silent, and uploads any file the way --file does, both tested in src/commands/bot.test.ts",
+      "cli-core's shared option, parsed in cli-core (src/cli/bot/messages.test.ts); wa refuses --md as " +
+      "it refuses --html, and uploads any file the way --file does, both tested in src/commands/bot.test.ts",
   })),
   ...["--events", "--types"].map((option) => ({
     command: "bot watch",

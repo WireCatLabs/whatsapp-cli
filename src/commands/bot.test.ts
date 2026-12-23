@@ -288,10 +288,15 @@ describe("wa <profile> bot", () => {
     })
   })
 
-  it("**refuses what WhatsApp has no way to send**: a silent message", async () => {
-    const refused = await wa(["cloudtest", "bot", "messages", "send", "70000000001", "psst", "--silent"])
+  it.each([
+    { option: ["--silent"], says: "without --silent" },
+    { option: ["--html"], says: "plain text" },
+    { option: ["--button", "Yes=y"], says: "without --button" },
+  ])("**refuses what it does not send**, before anything leaves: $option", async ({ option, says }) => {
+    const refused = await wa(["cloudtest", "bot", "messages", "send", "70000000001", "Ready?", ...option])
 
-    expect(refused.code).not.toBe(0)
+    expect(refused.code).toBe(2)
+    expect(refused.stderr).toContain(says)
     expect(seen).toEqual([])
   })
 
@@ -345,6 +350,17 @@ describe("wa <profile> bot", () => {
     expect(JSON.parse(String(seen.filter((one) => one.method === "POST").at(-1)?.body))).toEqual({
       webhook_configuration: { override_callback_uri: "" },
     })
+  })
+
+  it.each([
+    { set: "https://shop.example.ts.net/", state: "another address is set" },
+    { set: undefined, state: "none is set" },
+  ])("**deletes only the webhook it was named**: nothing changes when $state", async ({ set }) => {
+    answer = () => ({ status: 200, body: { webhook_configuration: set ? { phone_number: set } : {} } })
+    const refused = await wa(["cloudtest", "bot", "webhooks", "delete", "https://other.example.ts.net/", "--json"])
+
+    expect(JSON.parse(refused.stderr).error.code).toBe("not_found")
+    expect(seen.filter((one) => one.method === "POST")).toEqual([])
   })
 
   it("**prints the bot's MCP server entry**, which runs `wa <profile> bot mcp serve`", async () => {
