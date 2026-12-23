@@ -206,4 +206,48 @@ describe("wa <profile> bot watch --public-url", () => {
     expect([refused, kept]).toEqual([503, 200])
     expect(await keptIn("user:US.3")).toEqual(["later"])
   })
+
+  it("**keeps a receipt and a reaction on the message the bot sent**", async () => {
+    replyId = "wamid.sent"
+    expect(await run(["shop", "bot", "messages", "send", "70000000005", "hi"], environment(captureStreams()))).toBe(0)
+    const { deliver, end } = await watchOn()
+    const body = JSON.stringify({
+      object: "whatsapp_business_account",
+      entry: [
+        {
+          changes: [
+            {
+              field: "messages",
+              value: {
+                metadata: { phone_number_id: PHONE_ID },
+                contacts: [{ profile: { name: "Eve" }, wa_id: "70000000005", user_id: "US.5" }],
+                statuses: [{ id: replyId, status: "read", timestamp: "1761000200", recipient_id: "70000000005" }],
+                messages: [
+                  {
+                    from: "70000000005",
+                    from_user_id: "US.5",
+                    id: "wamid.reaction",
+                    timestamp: "1761000201",
+                    type: "reaction",
+                    reaction: { message_id: replyId, emoji: "👍" },
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ],
+    })
+    expect(await deliver(body)).toBe(200)
+    await end()
+
+    const copy = botCopy("whatsapp-bot")
+    const account = copy.accountOf(PHONE_ID)
+    const [held, reactors] = await copy.read(async (store) => [
+      (await store.messages.messages(account, "70000000005", { limit: 5 })).items,
+      await store.messages.reactors(account, "70000000005", replyId),
+    ])
+    expect(held).toMatchObject([{ id: replyId, delivery: "read" }])
+    expect(reactors).toMatchObject([{ person: { id: "user:US.5" }, reaction: "👍" }])
+  })
 })
