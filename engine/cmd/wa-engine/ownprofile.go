@@ -81,13 +81,11 @@ func changedBefore(changed []string, err error) error {
 	if len(changed) == 0 {
 		return err
 	}
-	refused := *classify(err)
 	verb := " is"
 	if len(changed) > 1 {
 		verb = " are"
 	}
-	refused.Message = "the " + strings.Join(changed, " and the ") + verb + " changed; " + refused.Message
-	return &refused
+	return after("the "+strings.Join(changed, " and the ")+verb+" changed", err)
 }
 
 // keepPushName fills in the name in whatsmeow's store, which `me` reads, when whatsmeow did not. whatsmeow writes it

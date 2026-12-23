@@ -61,12 +61,12 @@ func (e *engine) sendAlbum(req request) (*waMessage, error) {
 		}
 		content, err := contentOf(s.described, caption, info)
 		if err != nil {
-			return nil, partly(err)
+			return nil, partly(req.SendID, err)
 		}
 		content.MessageContextInfo = inAlbum(announced.Chat, parent)
 		sent, err := e.post(to, whatsmeow.SendRequestExtra{ID: ids[i]}, content, caption, replyTo)
 		if err != nil {
-			return nil, partly(err)
+			return nil, partly(req.SendID, err)
 		}
 		if i == 0 {
 			first = sent
@@ -113,10 +113,11 @@ func inAlbum(to types.JID, parent string) *waE2E.MessageContextInfo {
 
 // partly reports a failure once the album has begun to go out: some files may have arrived, and the same send id
 // sends the rest without repeating them. A reason (a ban, a rate limit) is kept, since the CLI holds writes on it.
-func partly(err error) error {
+func partly(id string, err error) error {
 	refused := classify(err)
 	if refused.Reason != "" {
-		return refused
+		return after("part of the album may have gone out: send it again only with the operation id "+id+
+			", so what went is not sent twice", refused)
 	}
 	return &failure{"outcome_unknown", "part of the album may have gone out; repeat the send with the same id to send the rest"}
 }

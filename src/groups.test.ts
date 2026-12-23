@@ -241,7 +241,7 @@ describe("wa chats create, join, leave, update, link", () => {
     )
     expect(errorOf(result.stderr)).toMatchObject({
       code: "outcome_unknown",
-      message: expect.stringMatching(new RegExp(`^the photo was ${done}, the rest of the change was not: `)),
+      message: expect.stringMatching(new RegExp(`^the photo was ${done}, not all of the rest was changed: `)),
     })
     expect(engine?.groupActions).toEqual([{ op, jid: seed.busy }])
   })
