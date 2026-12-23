@@ -28,11 +28,11 @@ no WhatsApp account.
 | `bot auth set` | Check an access token with Meta, then keep it. Add `--secret app-secret` or `--secret verify-token` for the webhook's two secrets. |
 | `bot me` | The business number the token and `phone_number_id` name. |
 | `bot messages send <chat> <text>` | Send text, a reply (`--reply-to`), or one file (`--file`, `--photo`, `--voice`); a sound file goes without text. There is no silent message, edit or delete, and `wa` refuses `--button`: send buttons as an interactive message with `bot api send-message`. |
-| `bot templates list` | The message templates of your WhatsApp Business Account. |
+| `bot templates list` | The message templates of your WhatsApp Business Account, up to 100 at a time; `--cursor` goes on from the page before. |
 | `bot templates send <chat> <name> [language]` | Send an approved template; `--payload` fills its placeholders. `hello_world` is pre-approved on the test number. The local store keeps the template's name, since Meta does not send its text back. |
 | `bot watch --public-url <url>` | Receive messages and delivery receipts as Meta sends them, keep them in the local store and print them. |
 | `bot webhooks set <url>` | Point this number's webhook at an address; `bot webhooks list` shows it, and `bot webhooks delete <url>` removes it when it is the address you name. |
-| `bot media download <id> --output <file>` | Save a file someone sent, by the media id `bot watch --jsonl` printed. |
+| `bot media download <id> --output <file>` | Save a file someone sent, by the message id `bot watch --jsonl` printed. |
 | `bot api <operation>` | Every Cloud API operation `wa` keeps, generated from Meta's OpenAPI file. |
 | `bot mcp serve` | The bot's commands as MCP tools for an agent. |
 | `bot list` | Every bot profile on this computer that has a token; `--check` asks Meta which number each is. Needs no profile word. |
