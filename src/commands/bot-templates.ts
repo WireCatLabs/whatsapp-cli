@@ -22,7 +22,7 @@ import {
 import { Command } from "commander"
 import { required } from "../bot/adapter.js"
 import { GraphTransport } from "../bot/graph.js"
-import { addressOf } from "../bot/messaging.js"
+import { addressOf, firstId, sentMessage } from "../bot/messaging.js"
 import type { Environment } from "../messenger.js"
 import { settingsOf, WHATSAPP_BOT } from "./bot.js"
 
@@ -143,21 +143,28 @@ export const botTemplatesCommand = (): Command => {
         type: "template",
         template: { name, language: { code: language }, ...(parts ? { components: parts } : {}) },
       })
+      const sender = required(settings.phoneNumberId, "phone_number_id", context.profile)
       await context.run(async (events) => {
-        const answer = await guardedWrite(
+        const id = await guardedWrite(
           context.guard(),
           { operationId: newOperationId(), key: "bot.templates.send", kind: "message", chatId: ref },
-          () =>
-            graph(events).call({
-              path: `/${required(settings.phoneNumberId, "phone_number_id", context.profile)}/messages`,
-              endpoint: "/:id/messages",
-              method: "POST",
-              json: body,
-              reads: false,
-              operation: "sendMessage",
-            }),
+          async () =>
+            firstId(
+              await graph(events).call({
+                path: `/${sender}/messages`,
+                endpoint: "/:id/messages",
+                method: "POST",
+                json: body,
+                reads: false,
+                operation: "sendMessage",
+              }),
+            ),
+          (messageId) => ({ messageId }),
         )
-        const id = (answer as { messages?: { id?: string }[] }).messages?.[0]?.id ?? null
+        context.registry.rememberBot(sender)
+        // Meta does not send the template's words back, so its name stands for them.
+        const message = sentMessage({ id, chat: ref, sender, text: `[template] ${name}` })
+        await context.copy.keep(sender, [message], "send", context.renderer.warn)
         renderAnswer(this, context, itemOf({ chat: ref, template: name, language, id }))
       })
     })

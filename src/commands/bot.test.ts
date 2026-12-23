@@ -206,6 +206,13 @@ describe("wa <profile> bot", () => {
     expect(JSON.parse(sent.stdout).item).toMatchObject({ id: "wamid.tpl" })
   })
 
+  it("**does not call a template sent** when Meta names no message", async () => {
+    answer = () => ({ status: 200, body: {} })
+    const sent = await wa(["cloudtest", "bot", "templates", "send", "70000000001", "hello_world", "--json"])
+
+    expect(JSON.parse(sent.stderr).error.code).toBe("outcome_unknown")
+  })
+
   it("**lists templates** of the profile's business account", async () => {
     answer = () => ({
       status: 200,
@@ -310,6 +317,25 @@ describe("wa <profile> bot", () => {
       type: "image",
       image: { id: "300000000000004", caption: "your receipt" },
     })
+  })
+
+  it("**keeps what it sent**: a file with its name, and a template by its own", async () => {
+    answer = (url) =>
+      url.pathname.endsWith("/media")
+        ? { status: 200, body: { id: "300000000000004" } }
+        : { status: 200, body: { messages: [{ id: `wamid.kept${seen.length}` }] } }
+    const photo = join(tmpdir(), "receipt.jpg")
+    writeFileSync(photo, "jpeg bytes")
+    await wa(["cloudtest", "bot", "messages", "send", "70000000077", "--file", photo])
+    await wa(["cloudtest", "bot", "templates", "send", "70000000077", "hello_world"])
+    const kept = await wa(["cloudtest", "bot", "messages", "list", "70000000077", "--offline", "--json"])
+
+    expect(kept.code, kept.stderr).toBe(0)
+    const items: { id: string }[] = JSON.parse(kept.stdout).items
+    expect(items.toSorted((a, b) => a.id.localeCompare(b.id))).toMatchObject([
+      { id: "wamid.kept2", attachments: [{ kind: "photo", name: "receipt.jpg", mime: "image/jpeg", size: 10 }] },
+      { id: "wamid.kept3", text: "[template] hello_world", attachments: [] },
+    ])
   })
 
   it.each([
