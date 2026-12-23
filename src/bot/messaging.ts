@@ -62,9 +62,17 @@ export const sentMessage = ({
   reactions: null,
 })
 
-const firstId = (answer: unknown): string => {
+export const firstId = (answer: unknown): string => {
   const id = (answer as { messages?: { id?: string }[] }).messages?.[0]?.id
-  if (!id) throw new CliError("invalid_response", "Meta accepted the message but named no message id")
+  if (!id)
+    throw new CliError(
+      "outcome_unknown",
+      "Meta took the message but named no id; look for it before sending it again",
+      {
+        operation: "sendMessage",
+        retryable: false,
+      },
+    )
   return id
 }
 

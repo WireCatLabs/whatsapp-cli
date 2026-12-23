@@ -101,6 +101,6 @@ describe("a send with files", () => {
     const context = { graph, phoneNumberId: "100000000000001" }
     await expect(sendMessage(context, "70000000001", "*hi*", { html: true })).rejects.toThrow("plain text")
     await expect(sendMessage(context, "70000000001", "  ", {})).rejects.toThrow("nothing to send")
-    await expect(sendMessage(context, "70000000001", "hi", {})).rejects.toMatchObject({ code: "invalid_response" })
+    await expect(sendMessage(context, "70000000001", "hi", {})).rejects.toMatchObject({ code: "outcome_unknown" })
   })
 })

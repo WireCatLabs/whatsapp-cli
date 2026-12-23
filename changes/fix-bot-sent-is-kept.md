@@ -7,3 +7,4 @@
 
 - **A file the bot sent is kept as a file.** `bot messages list --offline` showed it as an empty message.
 - **A template the bot sent is kept, by its name,** and the journal holds its message id.
+- **A bot send that Meta answers without a message id is reported as unknown.** A template was reported as sent.

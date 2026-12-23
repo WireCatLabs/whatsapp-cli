@@ -206,6 +206,13 @@ describe("wa <profile> bot", () => {
     expect(JSON.parse(sent.stdout).item).toMatchObject({ id: "wamid.tpl" })
   })
 
+  it("**does not call a template sent** when Meta names no message", async () => {
+    answer = () => ({ status: 200, body: {} })
+    const sent = await wa(["cloudtest", "bot", "templates", "send", "70000000001", "hello_world", "--json"])
+
+    expect(JSON.parse(sent.stderr).error.code).toBe("outcome_unknown")
+  })
+
   it("**lists templates** of the profile's business account", async () => {
     answer = () => ({
       status: 200,
