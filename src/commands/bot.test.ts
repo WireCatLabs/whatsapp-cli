@@ -312,6 +312,25 @@ describe("wa <profile> bot", () => {
     })
   })
 
+  it("**keeps what it sent**: a file with its name, and a template by its own", async () => {
+    answer = (url) =>
+      url.pathname.endsWith("/media")
+        ? { status: 200, body: { id: "300000000000004" } }
+        : { status: 200, body: { messages: [{ id: `wamid.kept${seen.length}` }] } }
+    const photo = join(tmpdir(), "receipt.jpg")
+    writeFileSync(photo, "jpeg bytes")
+    await wa(["cloudtest", "bot", "messages", "send", "70000000077", "--file", photo])
+    await wa(["cloudtest", "bot", "templates", "send", "70000000077", "hello_world"])
+    const kept = await wa(["cloudtest", "bot", "messages", "list", "70000000077", "--offline", "--json"])
+
+    expect(kept.code, kept.stderr).toBe(0)
+    const items: { id: string }[] = JSON.parse(kept.stdout).items
+    expect(items.toSorted((a, b) => a.id.localeCompare(b.id))).toMatchObject([
+      { id: "wamid.kept2", attachments: [{ kind: "photo", name: "receipt.jpg", mime: "image/jpeg", size: 10 }] },
+      { id: "wamid.kept3", text: "[template] hello_world", attachments: [] },
+    ])
+  })
+
   it.each([
     { option: ["--silent"], says: "without --silent" },
     { option: ["--html"], says: "plain text" },
