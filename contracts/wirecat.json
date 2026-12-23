@@ -4916,7 +4916,7 @@
         "media",
         "download"
       ],
-      "summary": "save a file someone sent, by its media id; Meta's link for it lasts 5 minutes",
+      "summary": "save a file someone sent, by the id of its message",
       "effects": {
         "remote": "read",
         "local": "write"

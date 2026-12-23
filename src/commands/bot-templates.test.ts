@@ -55,7 +55,7 @@ describe("wa <profile> bot templates and media, refusals", () => {
   it("sends the name predicate to Meta without filtering its returned page", async () => {
     answer = {
       data: [{ name: "hello_world", status: "APPROVED", language: "en_US", category: "UTILITY" }],
-      paging: { next: "https://graph.facebook.com/next" },
+      paging: { cursors: { after: "QVFIUm" }, next: "https://graph.facebook.com/next" },
     }
     const listed = await wa(["cloudtest", "bot", "templates", "list", "name:hello_world", "--json"])
     expect(listed.code, listed.stderr).toBe(0)
@@ -75,11 +75,29 @@ describe("wa <profile> bot templates and media, refusals", () => {
     expect(requests).toEqual([])
   })
 
-  it("**says when more templates wait** behind the first page", async () => {
-    const listed = await wa(["cloudtest", "bot", "templates", "list", "--json"])
+  it("**goes on after the first page** with the command the answer names, and never shows Meta's address", async () => {
+    answer = {
+      data: [{ name: "order_ready" }],
+      paging: {
+        cursors: { after: "QVFIUm" },
+        next: "https://graph.facebook.com/next?access_token=EAAtest0000made0up0",
+      },
+    }
+    const first = await wa(["cloudtest", "bot", "templates", "list", "name:order_ready", "--limit", "1", "--json"])
+    const { page, next } = JSON.parse(first.stdout)
+    expect(page).toMatchObject({ has_more: true, next_cursor: "QVFIUm", limit: 1 })
+    expect(first.stdout).not.toContain("access_token")
 
-    expect(listed.code).toBe(0)
-    expect(JSON.parse(listed.stdout).page.has_more).toBe(true)
+    answer = { data: [], paging: { cursors: { after: "QVFIUm" } } }
+    const [, ...argv] = next[0].line.split(" ")
+    const second = await wa([...argv, "--json"])
+    expect(second.code, second.stderr).toBe(0)
+    expect(JSON.parse(second.stdout).page.has_more).toBe(false)
+    expect(Object.fromEntries(requests[1]?.searchParams ?? [])).toMatchObject({
+      after: "QVFIUm",
+      limit: "1",
+      name: "order_ready",
+    })
   })
 
   it("**refuses offline, without a token, without the account id, and placeholders that are not an array**", async () => {
@@ -95,12 +113,12 @@ describe("wa <profile> bot templates and media, refusals", () => {
     expect(seen).toEqual([])
   })
 
-  it("**refuses a media id that is not digits, and an answer with no address**", async () => {
-    const typo = await wa(["cloudtest", "bot", "media", "download", "../etc", "--output", "x.bin"])
+  it("**refuses a message it does not keep, and an answer with no address**", async () => {
+    const unknown = await wa(["cloudtest", "bot", "media", "download", "wamid.unknown", "--output", "x.bin"])
     answer = { id: "300000000000003" }
     const addressless = await wa(["cloudtest", "bot", "media", "download", "300000000000003", "--output", "x.bin"])
 
-    expect([typo.code, addressless.code]).toEqual([2, 13])
+    expect([unknown.code, addressless.code]).toEqual([6, 13])
     expect(addressless.stderr).toContain("no address")
   })
 })
