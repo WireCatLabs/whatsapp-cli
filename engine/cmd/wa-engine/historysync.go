@@ -26,8 +26,8 @@ type historyDownloads struct {
 	fetch func(context.Context, *waE2E.HistorySyncNotification) (*waHistorySync.HistorySync, error)
 	// deliver hands a downloaded push on; id is the kept push's, empty for one the device store does not keep.
 	deliver func(ctx context.Context, id string, evt *events.HistorySync)
-	// after answers for a push with an id whose download failed; a delivered one waits for the CLI's historySaved.
-	after func(ctx context.Context, id string, ok bool)
+	// after is told of a push whose download failed; a delivered one waits for the CLI's historySaved.
+	after func(ctx context.Context, push queuedPush, err error)
 
 	queue chan queuedPush
 	// closing stops handing on kept pushes: nobody listens any more, and a kept push waits for the next listening run.
@@ -82,19 +82,24 @@ func downloadsFor(client *whatsmeow.Client, handle func(any)) *historyDownloads 
 type queuedPush struct {
 	id           string
 	notification *waE2E.HistorySyncNotification
+	retries      int // downloads this run already tried again after a pause
 }
 
 func (h *historyDownloads) add(n *waE2E.HistorySyncNotification) { h.addKept("", n) }
 
 // addKept queues a push kept under id, the announcing message's id.
 func (h *historyDownloads) addKept(id string, n *waE2E.HistorySyncNotification) {
+	h.enqueue(queuedPush{id: id, notification: n})
+}
+
+func (h *historyDownloads) enqueue(push queuedPush) {
 	h.mu.Lock()
 	if h.open == 0 {
 		h.idle = make(chan struct{})
 	}
 	h.open++
 	h.mu.Unlock()
-	h.queue <- queuedPush{id: id, notification: n}
+	h.queue <- push
 }
 
 func (h *historyDownloads) loop(ctx context.Context) {
@@ -110,7 +115,7 @@ func (h *historyDownloads) one(ctx context.Context, push queuedPush) {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "wa-engine: a history push could not be downloaded")
 		if h.after != nil {
-			h.after(ctx, push.id, false)
+			h.after(ctx, push, err)
 		}
 		return
 	}
