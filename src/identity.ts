@@ -12,7 +12,8 @@ export const WA: AppIdentity = {
   version: VERSION,
   issues: "https://github.com/WireCatLabs/whatsapp-cli/issues/new",
   locale: "en-GB",
-  errors: { reasons: REASONS },
+  // The messages a delete that stopped part way already took.
+  errors: { reasons: REASONS, details: ["deleted"] },
 }
 
 // What `wcat` and WireCat Desktop show before the tool is installed; src/wcat.ts adds the permission keys. The linked
