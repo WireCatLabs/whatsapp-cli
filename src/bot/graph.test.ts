@@ -106,6 +106,37 @@ describe("the Graph transport", () => {
     expect(events.map((one) => one.errorCode ?? one.event)).toEqual(["request", "network_error"])
   })
 
+  it("cannot say what became of a write that was stopped on its way, and says a write that never left was cancelled", async () => {
+    const stop = new AbortController()
+    let left = 0
+    const { graph } = transport(
+      async () => {
+        left++
+        stop.abort()
+        throw new Error("aborted")
+      },
+      { signal: stop.signal },
+    )
+    await expect(graph.call(write)).rejects.toMatchObject({ code: "outcome_unknown" })
+    await expect(graph.call(write)).rejects.toMatchObject({ code: "cancelled" })
+    expect(left).toBe(1)
+  })
+
+  it.each([
+    { answer: "a page that is not JSON", body: "<html>", status: 200, code: "outcome_unknown" },
+    {
+      answer: "`success: false`, as Meta's file has it",
+      body: '{"success":false}',
+      status: 200,
+      code: "provider_error",
+    },
+    { answer: "a refusal that is not JSON", body: "<html>", status: 403, code: "permission_error" },
+  ])("answers a write with $code after $answer", async ({ body, status, code }) => {
+    const { graph, events } = transport(async () => new Response(body, { status }))
+    await expect(graph.call(write)).rejects.toMatchObject({ code })
+    expect(events.at(-1)).toMatchObject({ status, errorCode: code })
+  })
+
   it("says a stopped command was cancelled", async () => {
     const stop = new AbortController()
     stop.abort()
