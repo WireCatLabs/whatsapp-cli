@@ -26,8 +26,8 @@ func (e *engine) end(state string, why *refusal) {
 	e.out.connection(state, until)
 }
 
-// handleReporting is handle with whatsmeow's success report: an announced history push that could not be kept is
-// left unacknowledged (SynchronousAck), so WhatsApp delivers it again.
+// handleReporting is handle with whatsmeow's success report: an announced history push or a live event that could not
+// be kept is left unacknowledged (SynchronousAck), so WhatsApp delivers it again.
 func (e *engine) handleReporting(raw any) bool {
 	if evt, ok := raw.(*events.Message); ok {
 		if n := evt.Message.GetProtocolMessage().GetHistorySyncNotification(); n != nil {
@@ -37,31 +37,32 @@ func (e *engine) handleReporting(raw any) bool {
 			return true
 		}
 	}
-	e.handle(raw)
-	return true
+	return e.handle(raw)
 }
 
-func (e *engine) handle(raw any) {
+// handle answers false when a live event could not be kept.
+func (e *engine) handle(raw any) bool {
 	if e.snapshotChange(raw) {
-		return
+		return true
 	}
+	kept := true
 	switch evt := raw.(type) {
 	case *events.Message:
 		if evt.Message.GetProtocolMessage().GetHistorySyncNotification() != nil {
-			return // handleReporting keeps it
+			return true // handleReporting keeps it
 		} else if evt.Info.Chat.Server == types.NewsletterServer {
 			if post, ok := e.conv.channelPost(evt); ok {
-				e.out.event("message", post)
+				kept = e.emit(eventLine("message", post))
 			}
 		} else if evt.Message.GetPollUpdateMessage() != nil {
-			e.pollVote(evt)
+			kept = e.pollVote(evt)
 		} else if evt.Message.GetReactionMessage() != nil {
-			e.liveReaction(evt)
+			kept = e.liveReaction(evt)
 		} else if changed, ok := e.liveMessage(evt); ok {
 			if changed.kind == "delete" {
-				e.out.deleted(changed.message.Chat, changed.message.ID)
+				kept = e.emit(deletedLine(changed.message.Chat, changed.message.ID))
 			} else {
-				e.out.event(changed.kind, changed.message)
+				kept = e.emit(eventLine(changed.kind, changed.message))
 			}
 		}
 	case *events.HistorySync:
@@ -73,17 +74,17 @@ func (e *engine) handle(raw any) {
 			phoneSeen(phoneSeenStamp, evt.Timestamp)
 		}
 		for _, receipt := range e.conv.receipts(evt) {
-			e.out.event("receipt", receipt)
+			kept = e.emit(eventLine("receipt", receipt)) && kept
 		}
 	case *events.Star:
 		if chat, ok := e.appStateChat(evt.ChatJID, evt.MessageID); ok && evt.Action != nil {
-			e.out.starred(chat, evt.MessageID, evt.Action.GetStarred())
+			kept = e.emit(starredLine(chat, evt.MessageID, evt.Action.GetStarred()))
 		}
 	case *events.Archive, *events.Mute, *events.MarkChatAsRead:
 		e.chatStateChanged(evt)
 	case *events.GroupInfo:
 		for _, change := range e.conv.groupChanges(evt) {
-			e.out.event("chat_event", change)
+			kept = e.emit(eventLine("chat_event", change)) && kept
 		}
 		if notice, ok := e.conv.groupNotice(evt); ok {
 			e.pushChats([]waChat{notice})
@@ -94,12 +95,12 @@ func (e *engine) handle(raw any) {
 		}
 	case *events.DeleteForMe:
 		if chat, ok := e.appStateChat(evt.ChatJID, evt.MessageID); ok {
-			e.out.deleted(chat, evt.MessageID)
+			kept = e.emit(deletedLine(chat, evt.MessageID))
 		}
 	case *events.CallOffer, *events.CallOfferNotice, *events.CallAccept, *events.CallReject, *events.CallTerminate:
-		e.call(raw)
+		kept = e.call(raw)
 	case *events.OfflineSyncCompleted:
-		e.offlineReplayed()
+		kept = e.offlineReplayed()
 	case *events.MediaRetry:
 		phoneSeen(phoneSeenStamp, evt.Timestamp)
 		e.retries.deliver(evt)
@@ -164,6 +165,7 @@ func (e *engine) handle(raw any) {
 			e.out.connection("disconnected", "")
 		}
 	}
+	return kept
 }
 
 var (

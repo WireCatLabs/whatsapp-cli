@@ -179,49 +179,50 @@ func endOutcome(reason string) (string, bool) {
 // call records a call as a message: when it rings, and again when it ends with what became of it. A group call's
 // end says nothing about the owner, so only its ringing is recorded. Nothing is sent: whatsmeow acknowledges the call
 // stanza itself, as every client does, and the call is never rejected from here.
-func (e *engine) call(raw any) {
+func (e *engine) call(raw any) bool {
 	switch evt := raw.(type) {
 	case *events.CallOffer:
 		video := false
 		if evt.Data != nil {
 			_, video = evt.Data.GetOptionalChildByTag("video")
 		}
-		e.ringing(evt.BasicCallMeta, video, false)
+		return e.ringing(evt.BasicCallMeta, video, false)
 	case *events.CallOfferNotice:
-		e.ringing(evt.BasicCallMeta, evt.Media == "video", evt.Type == "group")
+		return e.ringing(evt.BasicCallMeta, evt.Media == "video", evt.Type == "group")
 	case *events.CallAccept:
 		if r, ok := e.calls.find(evt.CallID); ok && !r.message.Call.Group {
 			r.answeredAt = orNow(evt.Timestamp)
-			e.callEnded(r, "answered")
+			return e.callEnded(r, "answered")
 		}
 	case *events.CallReject:
 		// "busy" and "enc" speak for one device that cannot take the call; the owner's other devices go on ringing.
 		reason := attr(evt.Data, "reason")
 		e.warnf("call.reject: reason %q", protocolWord(reason))
 		if reason == "busy" || reason == "enc" {
-			return
+			return true
 		}
 		if r, ok := e.calls.find(evt.CallID); ok && !r.message.Call.Group {
 			e.calls.end(evt.CallID)
-			e.callEnded(r, "declined")
+			return e.callEnded(r, "declined")
 		}
 	case *events.CallTerminate:
 		r, ok := e.calls.find(evt.CallID)
 		if !ok {
 			e.calls.endedEarly(evt.CallID, evt.Reason)
-			return
+			return true
 		}
 		e.calls.end(evt.CallID)
 		if !r.message.Call.Group {
-			e.terminated(r, evt.Reason, evt.Timestamp)
+			return e.terminated(r, evt.Reason, evt.Timestamp)
 		}
 	}
+	return true
 }
 
 // terminated settles a one-to-one call. An answer this device saw stands, and its length counts only from an end that
 // is the call's own: "accepted_elsewhere" comes the moment the phone picks up. Each end is logged with its reason, a
 // fixed protocol word, so a live run shows what WhatsApp sent; a reason not seen before keeps the call with no outcome.
-func (e *engine) terminated(r *ringing, reason string, at time.Time) {
+func (e *engine) terminated(r *ringing, reason string, at time.Time) bool {
 	answered := !r.answeredAt.IsZero()
 	outcome, known := endOutcome(reason)
 	if answered {
@@ -234,43 +235,44 @@ func (e *engine) terminated(r *ringing, reason string, at time.Time) {
 	}
 	e.warnf("call.end: reason %q, known %t, answer seen here %t, outcome %q",
 		protocolWord(reason), known, answered, outcome)
-	e.callEnded(r, outcome)
+	return e.callEnded(r, outcome)
 }
 
 // offlineReplayed settles the calls that rang while this device was away. Their offers come back on reconnect with
 // the server's offline queue, which may hold no end for them; WhatsApp Web shows such a call as missed.
-func (e *engine) offlineReplayed() {
+func (e *engine) offlineReplayed() bool {
+	kept := true
 	for _, r := range e.calls.unsettled() {
-		e.callEnded(r, "missed")
+		kept = e.callEnded(r, "missed") && kept
 	}
+	return kept
 }
 
-func (e *engine) ringing(meta types.BasicCallMeta, video, group bool) {
+func (e *engine) ringing(meta types.BasicCallMeta, video, group bool) bool {
 	k := known{}
 	message, ok := e.conv.offer(meta, video, group, k)
 	for _, rekey := range e.phones.settle(e.ctx, e.lidOf(k), time.Now()) {
 		e.out.rekey(rekey)
 	}
 	if !ok {
-		return
+		return true
 	}
 	e.phones.note(e.ctx, message.Chat)
 	r := &ringing{message: message}
 	if reason, ended := e.calls.takeEarly(meta.CallID); ended && !message.Call.Group {
-		e.terminated(r, reason, time.Time{})
-		return
+		return e.terminated(r, reason, time.Time{})
 	}
 	e.calls.start(meta.CallID, r)
-	e.out.event("message", message)
+	return e.emit(eventLine("message", message))
 }
 
-func (e *engine) callEnded(r *ringing, outcome string) {
+func (e *engine) callEnded(r *ringing, outcome string) bool {
 	message := r.message
 	call := *message.Call
 	call.Outcome = outcome
 	message.Call = &call
 	message.Text = callText(message, true)
-	e.out.event("message", message)
+	return e.emit(eventLine("message", message))
 }
 
 func attr(node *waBinary.Node, name string) string {

@@ -186,7 +186,8 @@ export const startGoEngine = async (options: GoEngineOptions): Promise<WhatsAppE
   ): Promise<T> => {
     if (exited) return Promise.reject(STOPPED())
     const id = nextId++
-    const finish = options.observe?.(op)
+    // One per live event: a run record each would bury the others.
+    const finish = op === "eventSaved" ? undefined : options.observe?.(op)
     const ids = idsOf(fields)
     const answer = new Promise<unknown>((resolve, reject) => pending.set(id, { op, resolve, reject }))
     child.stdin?.write(`${JSON.stringify({ id, op, ...fields })}\n`)
@@ -296,6 +297,9 @@ export const startGoEngine = async (options: GoEngineOptions): Promise<WhatsAppE
     },
     historySaved: async (push, saved) => {
       await request("historySaved", { push, saved }, nothing)
+    },
+    eventSaved: async (kept, saved) => {
+      await request("eventSaved", { kept, saved }, nothing)
     },
     storedChats: async (chats, recipients) => {
       await request("storedChats", { chats, ...(recipients?.length ? { recipients } : {}) }, nothing)

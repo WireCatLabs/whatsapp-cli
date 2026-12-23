@@ -48,6 +48,7 @@ type engine struct {
 	calls calls
 
 	downloads *historyDownloads
+	events    *liveEvents    // nil when private.db could not hold the table: events are then only handed on
 	pushes    *historyPushes // nil when private.db could not hold the table: pushes are then downloaded at once
 	listening bool           // this run hands history pushes to the CLI; any other only keeps them
 	reachout  *reachout
@@ -88,7 +89,7 @@ func newEngine(ctx context.Context, device *store.Device, out *wire, logger waLo
 	// WhatsApp Web, Baileys and mautrix-whatsapp put a message secret and a reporting token on each message, and an
 	// album's files may need them for the phone to group them; on the wire wa should look like those clients.
 	e.client.SendReportingTokens = true
-	e.downloads = downloadsFor(e.client, e.handle)
+	e.downloads = downloadsFor(e.client, func(raw any) { e.handle(raw) })
 	e.downloads.after = e.pushHanded
 	e.client.AddEventHandlerWithSuccessStatus(e.handleReporting)
 	return e
@@ -228,6 +229,9 @@ func (e *engine) dispatch(req request) (any, error) {
 		return e.older(req)
 	case "historySaved":
 		e.historySaved(req.Push, req.Saved)
+		return nil, nil
+	case "eventSaved":
+		e.eventSaved(req.Kept, req.Saved)
 		return nil, nil
 	case "logout":
 		return nil, e.logout()
