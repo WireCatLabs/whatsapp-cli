@@ -171,13 +171,41 @@ describe("Meta's webhook deliveries", () => {
         metadata,
         statuses: [
           { id: "wamid.D", status: "delivered", timestamp: "1761200003", recipient_id: "70000000001" },
-          { id: "wamid.D", status: "failed", timestamp: "1761200004", recipient_id: "70000000001" },
+          { id: "wamid.D", status: "played", timestamp: "1761200004", recipient_id: "70000000001" },
+          {
+            id: "wamid.F",
+            status: "failed",
+            timestamp: "1761200004",
+            recipient_id: "70000000001",
+            errors: [
+              {
+                code: 131047,
+                title: "Re-engagement message",
+                message: "Re-engagement message",
+                error_data: { details: "More than 24 hours have passed since the recipient last replied" },
+                href: "https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes/",
+              },
+            ],
+          },
         ],
       }),
     )
     expect(events).toMatchObject([
       { event: "delivery", messageId: "wamid.D", delivery: "delivered", update: { id: "wamid.D:delivered" } },
-      { event: "other", type: "status:failed", chatId: "70000000001" },
+      { event: "delivery", messageId: "wamid.D", delivery: "read", update: { id: "wamid.D:played" } },
+      {
+        event: "other",
+        type: "status:failed",
+        chatId: "70000000001",
+        messageId: "wamid.F",
+        errors: [
+          {
+            code: 131047,
+            title: "Re-engagement message",
+            details: "More than 24 hours have passed since the recipient last replied",
+          },
+        ],
+      },
     ])
   })
 
@@ -228,8 +256,16 @@ describe("the rest of a delivery", () => {
                       {
                         from: "70000000001",
                         id: "wamid.J",
+                        timestamp: "6",
                         type: "reaction",
                         reaction: { emoji: "👍", message_id: "wamid.E" },
+                      },
+                      {
+                        from: "70000000001",
+                        id: "wamid.O",
+                        timestamp: "7",
+                        type: "reaction",
+                        reaction: { message_id: "wamid.E" },
                       },
                       { from: "70000000001", type: "text" },
                     ],
@@ -248,9 +284,16 @@ describe("the rest of a delivery", () => {
       { message: { text: "", attachments: [{ kind: "file", name: "terms.pdf" }] } },
       { message: { text: "Shop, Main St 1" } },
       { message: { text: "[unsupported]" } },
-      { event: "other", type: "reaction", chatId: "70000000001", update: { id: "wamid.J" } },
+      {
+        event: "person_reaction",
+        chatId: "70000000001",
+        messageId: "wamid.E",
+        reaction: { person: { id: "70000000001" }, own: false, reaction: "👍", reactedAt: "1970-01-01T00:00:06.000Z" },
+        update: { id: "wamid.J" },
+      },
+      { event: "person_reaction", messageId: "wamid.E", reaction: { reaction: null }, update: { id: "wamid.O" } },
     ])
-    expect(events).toHaveLength(7)
+    expect(events).toHaveLength(8)
   })
 
   it("answers nothing to a request that is not a handshake", () => {

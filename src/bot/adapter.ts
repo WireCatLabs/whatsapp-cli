@@ -2,7 +2,7 @@ import { CliError, isCliError } from "@wirecat/cli-base"
 import type { BotAdapter, BotChatRef, BotWebhook } from "@wirecat/cli-core"
 import type { GraphTransport } from "./graph.js"
 import { sendMessage } from "./messaging.js"
-import { type WebhookSecrets, webhookIntake } from "./webhook.js"
+import { type PersonChats, type WebhookSecrets, webhookIntake } from "./webhook.js"
 
 export interface BotIds {
   phoneNumberId: string | undefined
@@ -27,6 +27,7 @@ export interface AdapterSeams {
   /** Keeps the verify token `bot webhooks set --secret-stdin` was given, so the receiver can answer Meta with it. */
   keepVerifyToken: (token: string) => void
   lastInbound?: (chat: BotChatRef) => Promise<Date | undefined>
+  chats?: PersonChats
 }
 
 /** A Cloud API business number as cli-core's bot port sees it. */
@@ -57,14 +58,17 @@ export const whatsappBotAdapter = (
       reads: false,
       operation: "updatePhoneNumber",
     })
-  const intake = webhookIntake({
-    get appSecret() {
-      return seams.secrets().appSecret
+  const intake = webhookIntake(
+    {
+      get appSecret() {
+        return seams.secrets().appSecret
+      },
+      get verifyToken() {
+        return seams.secrets().verifyToken
+      },
     },
-    get verifyToken() {
-      return seams.secrets().verifyToken
-    },
-  })
+    seams.chats,
+  )
   return {
     ...intake,
     me: async () => {
@@ -83,13 +87,18 @@ export const whatsappBotAdapter = (
         phone: number.display_phone_number ?? null,
       }
     },
-    send: (chat, text, options) =>
-      sendMessage(
-        { graph, phoneNumberId: phoneNumberId(), ...(seams.lastInbound ? { lastInbound: seams.lastInbound } : {}) },
+    send: async (chat, text, options) => {
+      const { chats, lastInbound } = seams
+      // A store that cannot be read never stops a send.
+      const kept = chats ? await chats.chatOf(chat).catch(() => chat) : chat
+      const sent = await sendMessage(
+        { graph, phoneNumberId: phoneNumberId(), ...(lastInbound ? { lastInbound: () => lastInbound(kept) } : {}) },
         chat,
         text,
         options,
-      ),
+      )
+      return { ...sent, chatId: kept }
+    },
     // The number's own override only: the app's callback is set in the App Dashboard and holds template and account events.
     webhooks: async (): Promise<BotWebhook[]> => {
       const url = await webhookUrl()

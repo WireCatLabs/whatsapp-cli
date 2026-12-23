@@ -40,8 +40,10 @@ no WhatsApp account.
 A bot profile is not one of your accounts: `wa session list` leaves out a name that only a bot uses, and marks a
 name that is your account and a bot too with `bot: true`.
 
-A chat is the person's phone number in digits, such as `70000000001`. Meta names some people only by a
-business-scoped user id; `bot watch` shows that chat as `user:<id>`, and you send to it the same way.
+A chat is the person's phone number in digits, such as `70000000001`. Meta leaves the number out for some people who
+have a WhatsApp username and names them only by a business-scoped user id. `bot watch` then shows and keeps the chat as
+`user:<id>`, such as `user:US.13491208655302741918`, and you send to it the same way. When Meta has given both for one
+person, the chat is the number, and a chat kept as `user:<id>` before moves to it.
 
 **The 24-hour rule.** You can send free text only within 24 hours of the person's last message to the number. After
 that, WhatsApp delivers only a template. When the local store holds the person's last message, `wa` refuses a late
