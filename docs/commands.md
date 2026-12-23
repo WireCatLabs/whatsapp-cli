@@ -6255,12 +6255,17 @@ approved messages: the only kind WhatsApp delivers 24 hours after a person wrote
 the business account's templates, with status, language and category
 
 ```sh
-wa bot templates list [query]
+wa bot templates list [query] [options]
 ```
 
 | Argument | | What it is |
 |---|---|---|
 | `query` | optional | field:value terms that narrow the list — the fields are below. |
+
+| Option | What it does |
+|---|---|
+| `--limit <n>` | how many, at most 100; 100 if not given. |
+| `--cursor <cursor>` | go on after the previous page: its page.next_cursor. |
 
 #### `wa bot templates send`
 
@@ -6288,17 +6293,17 @@ files people sent to the number
 
 #### `wa bot media download`
 
-save a file someone sent, by its media id; Meta's link for it lasts 5 minutes
+save a file someone sent, by the id of its message
 
 **Changes something on this computer only.**
 
 ```sh
-wa bot media download <media-id> [options]
+wa bot media download <id> [options]
 ```
 
 | Argument | | What it is |
 |---|---|---|
-| `media-id` | required | the media id, from the attachment `bot watch --jsonl` printed. |
+| `id` | required | the message's id, as `bot watch --jsonl` prints it, or Meta's media id in digits. |
 
 | Option | What it does |
 |---|---|
