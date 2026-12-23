@@ -63,10 +63,11 @@ const delivery = (text: string, seconds: number) =>
             value: {
               messaging_product: "whatsapp",
               metadata: { display_phone_number: "70000000009", phone_number_id: PHONE_ID },
-              contacts: [{ profile: { name: "Ann" }, wa_id: "70000000001" }],
+              contacts: [{ profile: { name: "Ann" }, wa_id: "70000000001", user_id: "US.13491208655302741918" }],
               messages: [
                 {
                   from: "70000000001",
+                  from_user_id: "US.13491208655302741918",
                   id: `wamid.${seconds}`,
                   timestamp: String(seconds),
                   type: "text",

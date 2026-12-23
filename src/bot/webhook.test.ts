@@ -104,6 +104,67 @@ describe("Meta's webhook deliveries", () => {
     expect(byUserId[0]).toMatchObject({ message: { chatId: "user:900000000000009" } })
   })
 
+  it("**names the chat by the phone number whenever Meta gives one**, beside the user id every delivery carries", () => {
+    const [text, reaction, receipt] = decodeDelivery(
+      delivery({
+        metadata,
+        contacts: [{ profile: { name: "Ann" }, wa_id: "70000000001", user_id: "US.13491208655302741918" }],
+        messages: [
+          {
+            from: "70000000001",
+            from_user_id: "US.13491208655302741918",
+            id: "wamid.K",
+            timestamp: "1761200000",
+            type: "text",
+            text: { body: "hi" },
+          },
+          {
+            from: "70000000001",
+            from_user_id: "US.13491208655302741918",
+            id: "wamid.L",
+            timestamp: "1761200001",
+            type: "reaction",
+            reaction: { message_id: "wamid.D", emoji: "👍" },
+          },
+        ],
+        statuses: [
+          {
+            id: "wamid.D",
+            status: "read",
+            timestamp: "1761200003",
+            recipient_id: "70000000001",
+            recipient_user_id: "US.13491208655302741918",
+          },
+        ],
+      }),
+    )
+    expect(text).toMatchObject({
+      message: { chatId: "70000000001", senderId: "user:US.13491208655302741918", senderName: "Ann" },
+    })
+    expect(reaction).toMatchObject({ chatId: "70000000001" })
+    expect(receipt).toMatchObject({ chatId: "70000000001" })
+  })
+
+  it("never files a message under another person of the same delivery", () => {
+    const events = decodeDelivery(
+      delivery({
+        metadata,
+        contacts: [
+          { profile: { name: "Ann" }, wa_id: "70000000001", user_id: "US.1" },
+          { profile: { name: "Bea" }, user_id: "US.2" },
+        ],
+        messages: [
+          { from_user_id: "US.2", id: "wamid.M", timestamp: "1", type: "text", text: { body: "from Bea" } },
+          { from_user_id: "US.3", id: "wamid.N", timestamp: "2", type: "text", text: { body: "from a stranger" } },
+        ],
+      }),
+    )
+    expect(events).toMatchObject([
+      { message: { chatId: "user:US.2", senderName: "Bea" } },
+      { message: { chatId: "user:US.3", senderName: null } },
+    ])
+  })
+
   it("keeps delivery statuses: delivered and read as receipts, sent and failed as notices", () => {
     const events = decodeDelivery(
       delivery({

@@ -64,11 +64,21 @@ const KIND: Record<(typeof MEDIA)[number], string> = {
 const iso = (seconds: string | undefined) => new Date(Number(seconds ?? "0") * 1000).toISOString()
 
 /**
- * The chat a person is. Meta names some people only by a business-scoped user id (the spec does not list the
- * field yet); such a chat is `user:<id>`, a person named by number is the digits.
+ * The chat a person is: the phone number, and `user:<id>` only when Meta leaves the number out. Every delivery
+ * carries the business-scoped user id, with or without the number
+ * ([Meta](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-scoped-user-ids)).
  */
 const chatOf = (userId: string | undefined, phone: string | undefined): string | undefined =>
-  userId ? `user:${userId}` : phone
+  phone || (userId ? `user:${userId}` : undefined)
+
+const contactOf = (message: Incoming, contacts: readonly Contact[] | undefined): Contact | undefined =>
+  message.from || message.from_user_id
+    ? contacts?.find(
+        (one) =>
+          (one.user_id !== undefined && one.user_id === message.from_user_id) ||
+          (one.wa_id !== undefined && one.wa_id === message.from),
+      )
+    : contacts?.[0]
 
 const textOf = (message: Incoming): string => {
   if (message.text?.body !== undefined) return message.text.body
@@ -84,7 +94,8 @@ const textOf = (message: Incoming): string => {
 }
 
 const messageOf = (message: Incoming, contact: Contact | undefined, phoneNumberId: string | undefined): Message => {
-  const chat = chatOf(contact?.user_id ?? message.from_user_id, message.from ?? contact?.wa_id) ?? "unknown"
+  const userId = message.from_user_id ?? contact?.user_id
+  const chat = chatOf(userId, message.from ?? contact?.wa_id) ?? "unknown"
   const attachments = MEDIA.flatMap((kind) => {
     const media = message[kind] as { id?: string; mime_type?: string; filename?: string } | undefined
     if (!media?.id) return []
@@ -100,7 +111,7 @@ const messageOf = (message: Incoming, contact: Contact | undefined, phoneNumberI
   return {
     id: message.id ?? "",
     chatId: chat,
-    senderId: chat,
+    senderId: userId ? `user:${userId}` : chat,
     senderName: contact?.profile?.name ?? null,
     timestamp: iso(message.timestamp),
     editedAt: null,
@@ -134,11 +145,10 @@ export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
       const phoneNumberId = value.metadata?.phone_number_id
       for (const message of value.messages ?? []) {
         if (!message.id) continue
-        const contact =
-          value.contacts?.find((one) => one.wa_id !== undefined && one.wa_id === message.from) ?? value.contacts?.[0]
+        const contact = contactOf(message, value.contacts)
         const update = { id: message.id, kind: message.type ?? "message" }
         if (message.type === "reaction") {
-          const chat = chatOf(contact?.user_id ?? message.from_user_id, message.from) ?? null
+          const chat = chatOf(message.from_user_id ?? contact?.user_id, message.from ?? contact?.wa_id) ?? null
           events.push({ event: "other", type: "reaction", chatId: chat, update })
           continue
         }
