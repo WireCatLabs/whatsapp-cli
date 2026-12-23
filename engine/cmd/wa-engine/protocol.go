@@ -8,7 +8,7 @@ import (
 )
 
 // protocol must equal PROTOCOL in src/engine/contract.ts; the adapter refuses any other.
-const protocol = 47
+const protocol = 48
 
 type hello struct {
 	Protocol int     `json:"protocol"`
@@ -37,6 +37,7 @@ type request struct {
 	Duration uint32 `json:"duration,omitempty"`
 	// historySaved: the kept push, and whether the CLI stored it.
 	Push  string `json:"push,omitempty"`
+	Kept  int64  `json:"kept,omitempty"`
 	Saved bool   `json:"saved,omitempty"`
 
 	// older: when the anchor message was sent, and how many before it. deleteChat, clearChat, archiveChat,
@@ -184,7 +185,7 @@ func (w *wire) hello(h hello)            { w.send(map[string]any{"hello": h}) }
 func (w *wire) refuse(f error)           { w.send(map[string]any{"refused": f}) }
 func (w *wire) ok(id int, value any)     { w.send(map[string]any{"id": id, "ok": value}) }
 func (w *wire) fail(id int, f *refusal)  { w.send(map[string]any{"id": id, "error": f}) }
-func (w *wire) event(name string, f any) { w.send(map[string]any{"event": name, fieldOf(name): f}) }
+func (w *wire) event(name string, f any) { w.send(eventLine(name, f)) }
 func (w *wire) connection(state, until string) {
 	line := map[string]any{"event": "connection", "state": state}
 	if until != "" {
@@ -201,11 +202,15 @@ func (w *wire) loginCode(kind, code string, expires time.Time) {
 	}
 	w.send(line)
 }
-func (w *wire) deleted(chat, id string) {
-	w.send(map[string]any{"event": "delete", "chat": chat, "id": id})
+
+func eventLine(name string, f any) map[string]any {
+	return map[string]any{"event": name, fieldOf(name): f}
 }
-func (w *wire) starred(chat, id string, starred bool) {
-	w.send(map[string]any{"event": "star", "chat": chat, "id": id, "starred": starred})
+func deletedLine(chat, id string) map[string]any {
+	return map[string]any{"event": "delete", "chat": chat, "id": id}
+}
+func starredLine(chat, id string, starred bool) map[string]any {
+	return map[string]any{"event": "star", "chat": chat, "id": id, "starred": starred}
 }
 
 func fieldOf(event string) string {

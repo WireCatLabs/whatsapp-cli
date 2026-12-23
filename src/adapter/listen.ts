@@ -129,6 +129,39 @@ const listening = (
   return { done, stop, drained, run }
 }
 
+const toLiveEvent = async (event: EngineEvent, stored: StoredMessages): Promise<MessageEvent | undefined> => {
+  switch (event.event) {
+    case "message":
+    case "edit":
+      return { event: event.event, message: hit(toMessage(event.message)) }
+    case "delete":
+      return { event: "delete", chatId: event.chat, chatTitle: null, messageId: event.id }
+    case "star":
+      return { event: "star", chatId: event.chat, chatTitle: null, messageId: event.id, starred: event.starred }
+    case "reaction":
+      return {
+        event: "person_reaction",
+        chatId: event.reaction.chat,
+        chatTitle: null,
+        messageId: event.reaction.message,
+        reaction: toPersonReaction(event.reaction),
+      }
+    case "receipt":
+      return {
+        event: "delivery",
+        chatId: event.receipt.chat,
+        chatTitle: null,
+        messageId: event.receipt.id,
+        delivery: event.receipt.delivery,
+        at: event.receipt.at,
+      }
+    case "vote":
+      return toVoteEvent(event.vote, stored)
+    case "chat_event":
+      return { event: "chat_event", chatId: event.change.chat, chatTitle: null, change: toChatEvent(event.change) }
+  }
+}
+
 /** Re-keys that arrive this close together go to cli-core as one batch, up to this many. */
 const REKEY_WINDOW_MS = 100
 const REKEY_BATCH = 500
@@ -157,50 +190,20 @@ export const listenAdapter = ({
   ) => {
     const handed = async (event: EngineEvent) => {
       for (const handOn of holding) handOn()
-      if (event.event === "message") onEvent({ event: "message", message: hit(toMessage(event.message)) })
-      else if (event.event === "edit") onEvent({ event: "edit", message: hit(toMessage(event.message)) })
-      else if (event.event === "delete")
-        onEvent({
-          event: "delete",
-          chatId: event.chat,
-          chatTitle: null,
-          messageId: event.id,
-        })
-      else if (event.event === "star")
-        onEvent({
-          event: "star",
-          chatId: event.chat,
-          chatTitle: null,
-          messageId: event.id,
-          starred: event.starred,
-        })
-      else if (event.event === "reaction")
-        onEvent({
-          event: "person_reaction",
-          chatId: event.reaction.chat,
-          chatTitle: null,
-          messageId: event.reaction.message,
-          reaction: toPersonReaction(event.reaction),
-        })
-      else if (event.event === "receipt")
-        onEvent({
-          event: "delivery",
-          chatId: event.receipt.chat,
-          chatTitle: null,
-          messageId: event.receipt.id,
-          delivery: event.receipt.delivery,
-          at: event.receipt.at,
-        })
-      else if (event.event === "vote") {
-        const vote = await toVoteEvent(event.vote, stored)
-        if (vote) onEvent(vote)
-      } else if (event.event === "chat_event")
-        onEvent({
-          event: "chat_event",
-          chatId: event.change.chat,
-          chatTitle: null,
-          change: toChatEvent(event.change),
-        })
+      // WhatsApp delivers an event once: the engine keeps it until the store has it. A handler that stores nothing
+      // says nothing, and the event counts as stored. Not awaited: a slow save must not hold up the events after it.
+      const answer = (saved: unknown) => {
+        if ("kept" in event && event.kept !== undefined)
+          void engine.eventSaved(event.kept, saved !== false).catch(() => {})
+      }
+      try {
+        const live = await toLiveEvent(event, stored)
+        const saving: unknown = live && onEvent(live)
+        void Promise.resolve(saving).then(answer)
+      } catch (error) {
+        answer(false)
+        throw error
+      }
     }
     // In arrival order: a vote reads its poll from the store, and nothing after it may overtake it.
     const live = listening(

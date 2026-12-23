@@ -71,6 +71,9 @@ func main() {
 		fmt.Fprintln(os.Stderr, "wa-engine: cannot keep synced labels in the device store")
 	}
 	e.labels = labels
+	if e.events, err = openLiveEvents(ctx, db, device.ID == nil); err != nil {
+		fmt.Fprintln(os.Stderr, "wa-engine: cannot keep live events in the device store; one the CLI cannot save is lost")
+	}
 	pushes, err := openHistoryPushes(ctx, db, device.ID == nil)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "wa-engine: cannot keep history pushes in the device store; each is downloaded at once")
@@ -95,6 +98,7 @@ func main() {
 	}
 	out.hello(hello{Protocol: protocol, Engine: "whatsmeow", Version: version, Self: e.self()})
 	e.announce()
+	e.replayEvents(0)
 	go func() {
 		<-ctx.Done()
 		os.Stdin.Close()

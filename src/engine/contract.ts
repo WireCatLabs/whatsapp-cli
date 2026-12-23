@@ -15,7 +15,7 @@ import type { SettingsEngine } from "./settings.js"
  * emits a chat (cli-private plans/2026-10-16-whatsapp-foundation.md, decision 3). Names are what the address book or the
  * person set; a phone number is never a name.
  */
-export const PROTOCOL = 47
+export const PROTOCOL = 48
 
 /**
  * Every request the engine answers. A write changes something on WhatsApp or sends something: cut by a dropped
@@ -90,6 +90,8 @@ export const ENGINE_OPS = {
   storedChats: "read",
   // Marks a kept history push stored, so the engine drops it and its file on WhatsApp's server.
   historySaved: "read",
+  // Marks a kept live event stored, so the engine drops it.
+  eventSaved: "read",
   // Reads whatsmeow's LID map for a typed phone-form chat; nothing reaches WhatsApp.
   canonicalChat: "read",
 } as const
@@ -349,17 +351,26 @@ export const connectionState = v.picklist([
   "stopped",
 ])
 
+/** The kept live event this is: the CLI answers `eventSaved` for it once it is stored, or not. */
+const kept = v.optional(v.number())
+
 export const engineEvent = v.variant("event", [
   v.strictObject({ event: v.literal("history"), history: waHistory }),
-  v.strictObject({ event: v.literal("message"), message: waMessage }),
-  v.strictObject({ event: v.literal("edit"), message: waMessage }),
-  v.strictObject({ event: v.literal("delete"), chat: jid, id: v.string() }),
-  v.strictObject({ event: v.literal("vote"), vote: waVote }),
-  v.strictObject({ event: v.literal("reaction"), reaction: waReaction }),
-  v.strictObject({ event: v.literal("chat_event"), change: waChatEvent }),
-  v.strictObject({ event: v.literal("receipt"), receipt: waReceipt }),
+  v.strictObject({ event: v.literal("message"), message: waMessage, kept }),
+  v.strictObject({ event: v.literal("edit"), message: waMessage, kept }),
+  v.strictObject({ event: v.literal("delete"), chat: jid, id: v.string(), kept }),
+  v.strictObject({ event: v.literal("vote"), vote: waVote, kept }),
+  v.strictObject({ event: v.literal("reaction"), reaction: waReaction, kept }),
+  v.strictObject({ event: v.literal("chat_event"), change: waChatEvent, kept }),
+  v.strictObject({ event: v.literal("receipt"), receipt: waReceipt, kept }),
   /** The owner starred a message or took the star off on another device. */
-  v.strictObject({ event: v.literal("star"), chat: jid, id: v.pipe(v.string(), v.nonEmpty()), starred: v.boolean() }),
+  v.strictObject({
+    event: v.literal("star"),
+    chat: jid,
+    id: v.pipe(v.string(), v.nonEmpty()),
+    starred: v.boolean(),
+    kept,
+  }),
   /** A re-key outside a history push, sent before the first message under the new id. */
   v.strictObject({ event: v.literal("rekey"), ...waRekey.entries }),
   /** `until`: when a temporary ban ends, if WhatsApp said. */
@@ -635,6 +646,11 @@ export interface WhatsAppEngine extends GroupEngine, PrivacyEngine, SettingsEngi
    * done with it; not stored, it hands it on again in the next listening run. Never connects.
    */
   historySaved(push: string, saved: boolean): Promise<void>
+  /**
+   * Whether the kept live event `kept` reached the local store. Stored, the engine drops it; not stored, it hands it on
+   * again, in this run and in later ones. Never connects.
+   */
+  eventSaved(kept: number, saved: boolean): Promise<void>
   /**
    * The chat id the store keeps a typed one-to-one chat under: its LID when whatsmeow's map knows it, else the id as
    * typed. Reads the map only, never connects, and records nothing.

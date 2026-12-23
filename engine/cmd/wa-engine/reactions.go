@@ -104,9 +104,10 @@ func (c *converter) historyReactions(target waMessage, web *waWeb.WebMessageInfo
 	return reactions
 }
 
-func (e *engine) liveReaction(evt *events.Message) {
+func (e *engine) liveReaction(evt *events.Message) bool {
 	if reaction, ok := e.conv.reaction(evt); ok {
 		e.phones.note(e.ctx, evt.Info.Chat.ToNonAD().String())
-		e.out.event("reaction", reaction)
+		return e.emit(eventLine("reaction", reaction))
 	}
+	return true
 }
