@@ -10,6 +10,21 @@ export interface WebhookSecrets {
   verifyToken: string | undefined
 }
 
+/** One person named both ways in a delivery. */
+export interface KnownPerson {
+  userId: string
+  phone: string
+  name: string | null
+}
+
+/** Which chat a person already has, so one person named two ways stays one chat. */
+export interface PersonChats {
+  /** Remembers each pair, and moves a chat kept as `user:<id>` to the number. */
+  learn(people: readonly KnownPerson[]): Promise<void>
+  /** The number's chat for a `user:<id>` whose number is known; any other chat as given. */
+  chatOf(chat: string): Promise<string>
+}
+
 const equal = (a: string, b: string) => {
   const left = Buffer.from(a)
   const right = Buffer.from(b)
@@ -43,6 +58,7 @@ interface Status {
   timestamp?: string
   recipient_id?: string
   recipient_user_id?: string
+  recipient_type?: string
 }
 
 interface Value {
@@ -125,17 +141,44 @@ const messageOf = (message: Incoming, contact: Contact | undefined, phoneNumberI
   }
 }
 
-/** One delivery's events; `statuses[]` become receipts (delivered, read) and `other` notices (sent, failed). */
-export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
-  let payload: { object?: string; entry?: { changes?: { field?: string; value?: Value }[] }[] }
+interface Payload {
+  object?: string
+  entry?: { changes?: { field?: string; value?: Value }[] }[]
+}
+
+const payloadOf = (body: Uint8Array): Payload => {
+  let payload: Payload
   try {
     payload = JSON.parse(Buffer.from(body).toString("utf8"))
   } catch {
     throw new CliError("invalid_response", "the delivery is not JSON")
   }
   if (payload.object !== "whatsapp_business_account") throw new CliError("invalid_response", "not a WhatsApp delivery")
+  return payload
+}
+
+/** Everyone the delivery names by number and user id together. */
+export const peopleOf = (body: Uint8Array): KnownPerson[] => {
+  const people = new Map<string, KnownPerson>()
+  const add = (userId: string | undefined, phone: string | undefined, name: string | null = null) => {
+    if (userId && phone) people.set(userId, { userId, phone, name: name ?? people.get(userId)?.name ?? null })
+  }
+  for (const { changes } of payloadOf(body).entry ?? [])
+    for (const { field, value } of changes ?? []) {
+      if (field !== "messages" || !value) continue
+      for (const contact of value.contacts ?? []) add(contact.user_id, contact.wa_id, contact.profile?.name)
+      // A `system` message is about a number that changed: its `from` is the old one.
+      for (const message of value.messages ?? []) if (message.type !== "system") add(message.from_user_id, message.from)
+      for (const status of value.statuses ?? [])
+        if (status.recipient_type !== "group") add(status.recipient_user_id, status.recipient_id)
+    }
+  return [...people.values()]
+}
+
+/** One delivery's events; `statuses[]` become receipts (delivered, read) and `other` notices (sent, failed). */
+export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
   const events: BotEvent[] = []
-  for (const entry of payload.entry ?? [])
+  for (const entry of payloadOf(body).entry ?? [])
     for (const change of entry.changes ?? []) {
       const value = change.value ?? {}
       if (change.field !== "messages") {
@@ -178,8 +221,14 @@ export const decodeDelivery = (body: Uint8Array): BotEvent[] => {
   return events
 }
 
+const inKnownChat = async (event: BotEvent, chats: PersonChats): Promise<BotEvent> => {
+  if (event.event === "message" || event.event === "edit")
+    return { ...event, message: { ...event.message, chatId: await chats.chatOf(event.message.chatId) } }
+  return event.chatId ? { ...event, chatId: await chats.chatOf(event.chatId) } : event
+}
+
 /** Meta's side of `bot watch --public-url`: the subscription handshake, the signature, the payload. */
-export const webhookIntake = (secrets: WebhookSecrets): BotWebhookIntake => ({
+export const webhookIntake = (secrets: WebhookSecrets, chats?: PersonChats): BotWebhookIntake => ({
   webhookHandshake: (request: BotWebhookRequest): BotWebhookAnswer | undefined => {
     const query = request.url.searchParams
     if (query.get("hub.mode") !== "subscribe") return undefined
@@ -195,5 +244,11 @@ export const webhookIntake = (secrets: WebhookSecrets): BotWebhookIntake => ({
     const wanted = `sha256=${createHmac("sha256", secrets.appSecret).update(request.body).digest("hex")}`
     return equal(given, wanted)
   },
-  webhookEvents: (request: BotWebhookRequest) => decodeDelivery(request.body),
+  webhookEvents: async (request: BotWebhookRequest) => {
+    const events = decodeDelivery(request.body)
+    if (!chats) return events
+    const people = peopleOf(request.body)
+    if (people.length > 0) await chats.learn(people)
+    return Promise.all(events.map((event) => inKnownChat(event, chats)))
+  },
 })
